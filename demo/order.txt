@@ -1,0 +1,2 @@
+Attach strips/1.png to 7.png together; they land in this order of the picture: 4 1 6 3 7 2 5.
+Drag them so the picture reads 1 to 7, left to right: file 2, 6, 4, 1, 7, 3, 5.

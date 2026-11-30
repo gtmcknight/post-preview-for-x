@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Photo Preview for X</title>
+<meta name="description" content="What Photo Preview for X does with your data: it reads the photos you attach in X's post box, on your computer, and sends nothing anywhere.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://taylor.fyi/x-preview/privacy">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<script>
+  (() => {
+    let t = null;
+    try {
+      t = new URLSearchParams(location.search).get('theme');
+      if (t !== 'light' && t !== 'dark') t = localStorage.getItem('x-preview:theme');
+    } catch { /* storage blocked */ }
+    if (t === 'light') document.documentElement.dataset.theme = 'light';
+  })();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="mark" href="./"><img src="icon.svg" alt="" width="28" height="28">Photo Preview for X</a>
+  <button class="theme" type="button" aria-label="Switch to day">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+  </button>
+</header>
+
+<main class="wrap doc">
+  <h1>Privacy policy</h1>
+  <p class="lead">Photo Preview for X shows the photos you attach in X's post box the way the post will, and lets you edit, remove and reorder them there. This is everything it does with your data.</p>
+
+  <h2>What it reads</h2>
+  <p>While you write a post on x.com or twitter.com, it reads the photos you've attached in the post box and X's list of them (their order, size, file name and description), from the page itself on your computer. It reads nothing else on X: not your timeline, messages or account.</p>
+
+  <h2>What it changes</h2>
+  <p>Nothing, unless you ask. When you remove a photo, it presses X's own remove for that photo. When you drag photos into a new order, it removes them from the first one that moved and adds them back through the post box's own file picker, using the same files. A moved photo's description has to be added again.</p>
+
+  <h2>Where it keeps it</h2>
+  <p>Nowhere. It stores nothing, and it has no server: no data is ever sent to us or to anyone else. The extension asks Chrome for no permissions.</p>
+
+  <h2>What it doesn't do</h2>
+  <p>No analytics, no ads, no tracking, no accounts, and no selling or sharing of data.</p>
+
+  <h2>Questions</h2>
+  <p>Open an issue at <a href="https://github.com/gtmcknight/photo-preview-for-x/issues">github.com/gtmcknight/photo-preview-for-x/issues</a>.</p>
+
+  <p class="meta">Last updated November 30, 2026</p>
+</main>
+
+<footer class="wrap foot">
+  <span>Not affiliated with X Corp.</span>
+  <a href="https://github.com/gtmcknight/photo-preview-for-x">Source on GitHub</a>
+  <a href="https://x.com/taylor_">Made by @taylor_</a>
+  <a href="/extensions/">More extensions</a>
+</footer>
+<script src="theme.js" defer></script>
+</body>
+</html>

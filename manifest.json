@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Photo Preview for X",
+  "version": "1.0.0",
+  "description": "See how 2 to 20 photos will really show in your post, edit or remove them in place, and drag them into a new order.",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/carousel.js",
+        "src/preview.js"
+      ],
+      "css": [
+        "src/preview.css"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

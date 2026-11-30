@@ -1,0 +1,6 @@
+node_modules/
+*.zip
+.DS_Store
+.shots/
+.wrangler/
+store/raw/

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Preview for X</title>
+<meta name="description" content="A free Chrome extension that shows your photos the way X will post them, and lets you drag them into order.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://taylor.fyi/x-preview/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Photo Preview for X">
+<meta property="og:description" content="See the post before you post: your photos the way X will show them, in the order you drag them into.">
+<meta property="og:url" content="https://taylor.fyi/x-preview/">
+<meta property="og:image" content="https://taylor.fyi/x-preview/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<script>
+  // day only when asked for (?theme=light, or the switch last time), set before the first paint
+  (() => {
+    let t = null;
+    try {
+      t = new URLSearchParams(location.search).get('theme');
+      if (t !== 'light' && t !== 'dark') t = localStorage.getItem('x-preview:theme');
+    } catch { /* storage blocked */ }
+    if (t === 'light') document.documentElement.dataset.theme = 'light';
+  })();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="mark" href="./"><img src="icon.svg" alt="" width="28" height="28">Photo Preview for X</a>
+  <button class="theme" type="button" aria-label="Switch to day">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+  </button>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="pitch">
+      <h1>See the post before you post</h1>
+      <p class="lead">A free Chrome extension that shows your photos the way X will post them.</p>
+      <div class="cta">
+        <a class="button computer" href="photo-preview-for-x.zip" download>Download for Chrome</a>
+        <p class="steps computer">Unzip it, open <code>chrome://extensions</code>, turn on Developer mode, and choose Load unpacked.</p>
+        <button class="button phone" type="button" data-url="https://taylor.fyi/x-preview/">Copy link for your computer</button>
+        <p class="steps phone">It runs in Chrome on a computer.</p>
+      </div>
+    </div>
+
+    <!-- The core moment: the extension's own row, out of order. Drag the strips until the sunset comes together. -->
+    <div class="post" id="demo">
+      <div class="who"><span class="avatar" aria-hidden="true"></span><span class="ph">What's happening?</span></div>
+      <div class="media">
+        <div class="label">
+          <span class="status">How it shows on x.com</span>
+          <span class="hint">Drag to reorder</span>
+          <button class="shuffle" type="button" hidden>Shuffle</button>
+        </div>
+        <div class="sizer"><ol class="row" aria-label="Seven photos of one picture, out of order. Shift and the arrow keys move a photo."></ol></div>
+      </div>
+      <p class="sr" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="proof" aria-label="What it does">
+    <div class="pair">
+      <figure>
+        <figcaption>On x.com today</figcaption>
+        <img src="img/before.webp" width="1120" height="1066" loading="lazy" decoding="async" alt="X's post box with seven photos attached: two cropped tiles showing a slice of sky.">
+      </figure>
+      <figure>
+        <figcaption>On x.com with Photo Preview</figcaption>
+        <img src="img/after.webp" width="942" height="1288" loading="lazy" decoding="async" alt="The same post box with Photo Preview: all seven photos side by side, a whole sunset.">
+      </figure>
+    </div>
+    <p><b>Every photo at its real shape and crop.</b> X's post box crops each one to the same tile. This uses the sizing rule X's website uses, checked against 28 live posts.</p>
+  </section>
+
+  <section class="proof side">
+    <figure><img src="img/hover.webp" width="760" height="840" loading="lazy" decoding="async" alt="A photo in the preview with remove and edit buttons in its corner."></figure>
+    <p><b>Edit and remove stay on each photo.</b> Hover one for the same Edit and remove the post box gives you. Moving a photo re-adds it in its new place, so add its description again after.</p>
+  </section>
+
+  <section class="privacy" aria-label="Privacy">
+    <p><b>Nothing leaves your computer.</b> No permissions, no account, no server. It only changes your post when you remove or drag a photo, and then through X's own controls.</p>
+    <p class="more"><a href="privacy">Privacy policy</a></p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Not affiliated with X Corp.</span>
+  <a href="https://github.com/gtmcknight/photo-preview-for-x">Source on GitHub</a>
+  <a href="https://x.com/taylor_">Made by @taylor_</a>
+  <a href="/extensions/">More extensions</a>
+</footer>
+<script src="carousel.js" defer></script>
+<script src="demo.js" defer></script>
+<script src="copy.js" defer></script>
+<script src="theme.js" defer></script>
+</body>
+</html>

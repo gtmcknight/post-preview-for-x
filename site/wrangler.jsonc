@@ -1,0 +1,11 @@
+{
+  // taylor.fyi/x-preview: Photo Preview for X's page, privacy policy and download. It has no address of its own:
+  // the taylor-fyi router serves it through an XPREVIEW service binding and strips the prefix, which is why every
+  // URL in the site is relative.
+  "name": "x-preview",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./public", "binding": "ASSETS" }
+}

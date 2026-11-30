@@ -1,0 +1,130 @@
+/* The posted row as x.com draws it (sizes from carousel.js): each photo keeps its shape in a box with a 1px edge
+   and 8px corners, 4px apart, and nothing painted behind it, so a see-through PNG shows the page as it will on X. */
+:root {
+  --xpp-sub: #71767b;
+  --xpp-edge: #2f3336;
+}
+
+/* X's own cropped tiles step aside while the preview shows (they stay in the page: their buttons still work) */
+[data-testid="attachments"][data-xpp="on"] > :first-child:has([role="group"]) {
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  visibility: hidden !important;
+}
+
+.xpp {
+  box-sizing: border-box;
+  margin: 12px 0;
+  font-family: TwitterChirp, -apple-system, "system-ui", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.xpp-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 8px;
+  color: var(--xpp-sub);
+  font-size: 13px;
+  line-height: 16px;
+}
+.xpp-hint {
+  margin-left: auto;
+}
+.xpp-note {
+  flex-basis: 100%;
+}
+.xpp-sizer {
+  position: relative;
+  height: 0;
+}
+.xpp-row {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.xpp-row::-webkit-scrollbar {
+  display: none;
+}
+.xpp-row.is-sorting {
+  scroll-snap-type: none;
+}
+.xpp-card {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  height: 100%;
+  border: 1px solid var(--xpp-edge);
+  border-radius: 8px;
+  overflow: hidden;
+  scroll-snap-align: start;
+  outline: none;
+  touch-action: pan-y;
+}
+.xpp-card[tabindex] {
+  cursor: grab;
+}
+.xpp-card:focus-visible {
+  box-shadow: 0 0 0 2px rgb(29, 155, 240);
+}
+.xpp-card.is-dragging {
+  cursor: grabbing;
+  opacity: 0.85;
+  z-index: 1;
+}
+.xpp-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Remove and Edit, as X draws them on a photo: round, dark glass, white icon. Shown on hover so the preview
+   stays what the post will look like. Stacked in the corner so they fit the thinnest card. */
+.xpp-tools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.xpp-card:hover .xpp-tools,
+.xpp-card:focus-within .xpp-tools {
+  opacity: 1;
+}
+.xpp-row.is-sorting .xpp-tools {
+  opacity: 0;
+}
+.xpp-tool {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(15, 20, 25, 0.75);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  cursor: pointer;
+}
+.xpp-tool:hover {
+  background: rgba(39, 44, 48, 0.75);
+}
+.xpp-tool svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
