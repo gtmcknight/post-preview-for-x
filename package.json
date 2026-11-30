@@ -1,13 +1,13 @@
 {
-  "name": "photo-preview-for-x",
-  "version": "1.0.0",
+  "name": "post-preview-for-x",
+  "version": "1.1.0",
   "private": true,
   "description": "See how 2 to 20 photos will really show in your post, edit or remove them in place, and drag them into a new order.",
   "license": "MIT",
   "scripts": {
     "test": "node --test test/carousel.test.cjs",
     "e2e": "PW=${PW:-$(npm root -g)/playwright} node test/e2e.cjs",
-    "zip": "rm -f photo-preview-for-x-$npm_package_version.zip && zip -q -r photo-preview-for-x-$npm_package_version.zip manifest.json icons src && echo photo-preview-for-x-$npm_package_version.zip",
+    "zip": "rm -f post-preview-for-x-$npm_package_version.zip && zip -q -r post-preview-for-x-$npm_package_version.zip manifest.json icons src && echo post-preview-for-x-$npm_package_version.zip",
     "icons": "PW=${PW:-$(npm root -g)/playwright} node scripts/icons.cjs"
   }
 }

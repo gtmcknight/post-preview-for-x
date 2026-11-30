@@ -1,12 +1,12 @@
-# Chrome Web Store listing: Photo Preview for X 1.0.0
+# Chrome Web Store listing: Post Preview for 𝕏 1.1.0
 
-Upload: `photo-preview-for-x-1.0.0.zip` (repo root). Images: `store/1.png` to `4.png` (1280x800, in that order), `store/tile.png` (440x280 small promo tile). Icon comes from the zip (128x128).
+Upload: `post-preview-for-x-<version>.zip` from `npm run zip` (repo root). Submitted 2026-11-30 as item ikdbklgoggoopcefeldbpljoncbeklek. Images: `store/1.png` to `4.png` (1280x800, in that order), `store/tile.png` (440x280 small promo tile). Icon comes from the zip (128x128).
 
 ## Store listing
 
-**Name** (from the manifest): Photo Preview for X
+**Name** (from the manifest): Post Preview for 𝕏
 
-**Summary** (from the manifest, 118 characters): See how 2 to 20 photos will really show in your post, edit or remove them in place, and drag them into a new order.
+**Summary** (from the manifest, 124 characters): See your post as 𝕏 will show it: fit or split photos 𝕏 would crop, drag into any order, and post more than 4 GIFs or videos.
 
 **Category:** Social & Communication (or Social, whichever the dashboard lists)
 
@@ -15,17 +15,19 @@ Upload: `photo-preview-for-x-1.0.0.zip` (repo root). Images: `store/1.png` to `4
 **Description:**
 
 ```
-The post box crops every picture you attach to the same small tile, so you can't see what a multi-image post will look like until it's out. Photo Preview shows you first: attach 2 to 20 images and they appear in the post box at their real shape, size and crop, laid out the way the website will show them.
+The post box crops every picture you attach to the same small tile, so you can't see what a multi-image post will look like until it's out. Post Preview shows you first: attach 2 to 20 images, GIFs or videos and they appear in the post box at their real shape, size and crop, laid out the way the website will show them.
 
 What it does:
 - Shows the real layout, built on the same sizing rule the website uses and checked against live posts: tall images, wide ones, and the row that peeks at the next.
-- Lets you drag them into any order, or move one with Shift and the arrow keys. The post box can't reorder on its own. Moved images are added back in the new order, so add their descriptions again.
-- Puts Edit and remove on each one when you hover it, the same ones X gives you.
-- Follows the light, dim and dark themes. See-through PNGs show the page behind them, as they will once posted.
+- Fit: a picture that would be cropped says how much, and Fit shows all of it on the widest card, padded in its own edge colour.
+- Split: a panorama becomes big pieces that line up as you swipe across them.
+- Drag into any order, or move one with Shift and the arrow keys. Descriptions stay with their pictures.
+- Undo steps back through every move, fit and split.
+- More than 4 GIFs or videos: the website stops at 4; this takes them all and posts them in your order.
+- Edit and remove on each one when you hover it, the same ones 𝕏 gives you.
+- Follows the light, dim and dark themes.
 
-No permissions, no account, nothing sent anywhere. It runs only on x.com and twitter.com, and only changes your post when you remove or drag something.
-
-A single picture keeps the post box's own tile, since it's laid out differently. Videos and GIFs aren't previewed yet.
+No permissions, no account, nothing collected. It runs only on x.com, and changes your post only when you ask it to.
 
 Not affiliated with X Corp. X is a trademark of X Corp., which doesn't make or endorse this extension.
 ```
@@ -35,13 +37,13 @@ Not affiliated with X Corp. X is a trademark of X Corp., which doesn't make or e
 **Single purpose:**
 
 ```
-Shows how the photos attached in X's post box will look once posted, and lets you edit, remove and reorder them there.
+Shows how the photos, GIFs and videos attached in X's post box will look once posted, and lets you arrange them there before posting: reorder, fit, split, edit, remove, and attach more than 4 GIFs or videos.
 ```
 
-**Permission justification:** the extension requests no permissions. If the dashboard asks about host access (the content script runs on x.com and twitter.com):
+**Permission justification:** the extension requests no permissions. If the dashboard asks about host access (the content script runs on x.com):
 
 ```
-The content script runs only on x.com and twitter.com, where it draws the photo preview inside the post box. It reads the photos you attached in that post box and nothing else.
+The content script runs only on x.com, where it draws the photo preview inside the post box. It reads what you attached in that post box and nothing else, and when you post more than 4 GIFs or videos it adds their upload ids to that post, in your order.
 ```
 
 **Remote code:** No. All code ships in the package.

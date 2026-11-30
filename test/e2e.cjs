@@ -21,14 +21,15 @@ const THEMES = {
 
 // X's post box in miniature. One media list per post; the toolbar's file picker adds to post 0.
 const MOCK = `
-const S = window.__x = { posts: [], edits: [], next: 1 };
+const S = window.__x = { posts: [], edits: [], next: 1, ids: {}, toasts: [] };
 const fibers = !location.search.includes('fibers=0');
 function props(el, chain) { if (!fibers) return; let f = null; for (const p of chain.slice().reverse()) f = { memoizedProps: p, return: f }; el.__reactFiber$mock = f; }
 function tile(post, m) {
   const g = document.createElement('div');
   g.setAttribute('role', 'group');
   g.setAttribute('aria-label', 'Media');
-  g.innerHTML = '<div class="pic"><img src="' + m.originalMediaFile.url + '"></div><div class="box"><button aria-label="Edit media">E</button></div><button aria-label="Remove media">x</button>';
+  const pic = m.originalMediaFile.isVideo ? '<video muted src="' + m.originalMediaFile.url + '"></video>' : '<img src="' + m.originalMediaFile.url + '">';
+  g.innerHTML = '<div class="pic">' + pic + '</div><div class="box"><button aria-label="Edit media">E</button></div><button aria-label="Remove media">x</button>';
   g.querySelector('[aria-label="Edit media"]').onclick = () => S.edits.push(m.originalMediaFile.name);
   g.querySelector('[aria-label="Remove media"]').onclick = () => remove(post, m.id);
   const list = { media: S.posts[post].slice(), onRemoveMedia: (id) => () => remove(post, id), onEditMedia: (id) => () => S.edits.push(S.posts[post].find((x) => x.id === id).originalMediaFile.name), getDraggableIndex: undefined };
@@ -63,16 +64,52 @@ function render(post) {
   att.replaceChildren(area, tags);
 }
 function remove(post, id) { S.posts[post] = S.posts[post].filter((m) => m.id !== id); render(post); }
+const isGV = (f) => f.type === 'image/gif' || f.type.startsWith('video/');
+// X's page store, as its description editor uses it: rweb/mediaUpload/UPDATE_MEDIA sets a media item's metadata
+const store = { getState: () => ({}), dispatch: (a) => {
+  if (a && a.type === 'rweb/mediaUpload/UPDATE_MEDIA') for (const post of Object.keys(S.posts)) {
+    const m = (S.posts[post] || []).find((x) => x.id === a.payload.id);
+    if (m) { m.mediaMetadata = a.payload.mediaMetadata; render(post); }
+  }
+} };
+if (fibers) document.querySelector('.cmp').__reactFiber$mock = { memoizedProps: { className: 'cmp' }, return: { memoizedProps: { store }, return: null } };
 window.__add = async (post, files) => {
   S.posts[post] = S.posts[post] || [];
   for (const file of files) {
     const url = URL.createObjectURL(file);
-    const img = new Image(); img.src = url; await img.decode();
-    S.posts[post].push({ id: S.next++, originalMediaFile: { name: file.name, url, width: img.naturalWidth, height: img.naturalHeight, isImage: true }, mediaMetadata: {} });
+    let w, h;
+    if (file.type.startsWith('video/')) {
+      const v = document.createElement('video'); v.muted = true; v.src = url;
+      await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }));
+      w = v.videoWidth; h = v.videoHeight;
+    } else { const img = new Image(); img.src = url; await img.decode(); w = img.naturalWidth; h = img.naturalHeight; }
+    // like X: the file goes up at once, and its media id comes back
+    const uploadId = String(2127000000000000000n + BigInt(S.next * 7919));
+    S.ids[uploadId] = file.name;
+    S.posts[post].push({ id: S.next++, uploadId, uploading: false, uploadProgress: 1, uploadFailed: false, uploadPromise: Promise.resolve(),
+      originalMediaFile: { name: file.name, url, width: w, height: h, type: file.type, isImage: !isGV(file), isGif: file.type === 'image/gif', isVideo: file.type.startsWith('video/') }, mediaMetadata: {} });
   }
   render(post);
 };
-document.querySelector('input[type=file]').addEventListener('change', (e) => window.__add(0, [...e.target.files]));
+// X's website takes at most 4 GIFs or videos in a post, and says so
+document.querySelector('input[type=file]').addEventListener('change', (e) => {
+  const files = [...e.target.files];
+  const gv = (S.posts[0] || []).filter((m) => !m.originalMediaFile.isImage).length + files.filter(isGV).length;
+  if (gv > 4) { S.toasts.push('Please choose up to 4 photos, videos, or GIFs.'); return; }
+  window.__add(0, files);
+});
+// Post: like x.com, the toolbar's file picker goes while the post is sending (the row redraws), then X sends the
+// media ids in its own list's order and empties the post box
+document.querySelector('[data-testid=tweetButtonInline]').addEventListener('click', async () => {
+  const pick = document.querySelector('[data-testid=fileInput]');
+  const spot = pick.nextSibling;
+  pick.remove();
+  await new Promise((r) => setTimeout(r, 300));
+  spot.before(pick);
+  const body ={ variables: { tweet_text: '', media: { media_entities: (S.posts[0] || []).map((m) => ({ media_id: m.uploadId, tagged_users: [] })), possibly_sensitive: false } } };
+  const res = await fetch('https://x.com/i/api/graphql/mock/CreateTweet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (res.ok) { S.posts[0] = []; render(0); }
+});
 `;
 
 function page(theme, posts) {
@@ -92,7 +129,7 @@ function page(theme, posts) {
     .post{margin-left:auto;height:36px;padding:0 16px;border-radius:9999px;border:0;background:${t.text};color:${t.bg};font-weight:700}
     article{display:block;margin:24px 16px}
   </style></head><body><main data-testid="primaryColumn"><div class="cmp">${Array.from({ length: posts }, (_, k) => post(k)).join('')}
-    <div data-testid="toolBar" class="toolbar"><input type="file" data-testid="fileInput" multiple hidden><span class="ic"></span><button data-testid="tweetButtonInline" class="post">Post</button></div></div>
+    <div class="tb-wrap"><div data-testid="toolBar" class="toolbar"><input type="file" data-testid="fileInput" multiple hidden><span class="ic"></span><button data-testid="tweetButtonInline" class="post">Post</button></div></div></div>
     <article data-testid="tweet"><p>a posted tweet</p><div class="feed" data-post="feed"></div></article></main><script>${MOCK}</script></body></html>`;
 }
 
@@ -106,7 +143,12 @@ function page(theme, posts) {
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--mute-audio'],
   });
   const errors = [];
+  const sent = []; // what the post button sent to CreateTweet
   await ctx.route('https://x.com/**', (route) => {
+    if (route.request().url().includes('/CreateTweet')) {
+      sent.push(JSON.parse(route.request().postData()));
+      return route.fulfill({ contentType: 'application/json', body: '{"data":{"create_tweet":{}}}' });
+    }
     const q = new URL(route.request().url()).searchParams;
     return route.fulfill({ contentType: 'text/html', body: page(q.get('theme') || 'dark', Number(q.get('posts') || 1)) });
   });
@@ -225,6 +267,7 @@ function page(theme, posts) {
   p = await open('https://x.com/home');
   await attach(p, [[800, 1000], [1000, 1000], [800, 1000], [1000, 1000]]);
   await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 4);
+  await p.evaluate(() => (window.__x.posts[0][0].mediaMetadata.altText = 'the first photo'));
   const box = async (k) => p.locator(`.xpp-card:nth-child(${k})`).boundingBox();
   let a = await box(1);
   let c = await box(3);
@@ -245,15 +288,167 @@ function page(theme, posts) {
     return sizes.every((s) => s > 0);
   });
   assert.ok(same, 'the re-added photos are real files');
+  const altA = await p.evaluate(() => window.__x.posts[0].find((m) => m.originalMediaFile.name === 'a.png').mediaMetadata.altText);
+  assert.strictEqual(altA, 'the first photo', 'a moved photo keeps its description');
+  assert.strictEqual(await p.locator('.xpp-note').count(), 0, 'nothing to warn about');
   // Keyboard: Shift+Left moves the focused photo one place.
   await p.focus('.xpp-card:nth-child(4)');
   await p.keyboard.press('Shift+ArrowLeft');
   await settle(p);
   await p.waitForFunction(() => window.__x.posts[0].map((m) => m.originalMediaFile.name[0]).join('') === 'bcda', null, { timeout: 8000 });
   await p.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('xpp-card'), null, { timeout: 4000 });
-  ok('drag and Shift+arrows reorder, through X’s own file picker');
+  // Undo puts the last move back
+  await p.waitForSelector('.xpp-undo', { timeout: 4000 });
+  await p.click('.xpp-undo');
+  await settle(p);
+  await p.waitForFunction(() => window.__x.posts[0].map((m) => m.originalMediaFile.name[0]).join('') === 'bcad', null, { timeout: 8000 });
+  // and Undo again puts the drag back too
+  await settle(p);
+  await p.click('.xpp-undo');
+  await settle(p);
+  await p.waitForFunction(() => window.__x.posts[0].map((m) => m.originalMediaFile.name[0]).join('') === 'abcd', null, { timeout: 8000 });
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 4 && !document.querySelector('.xpp-undo:not(.is-out)'), null, { timeout: 8000 });
+  ok('drag and Shift+arrows reorder, through X’s own file picker, descriptions kept; Undo steps back one move at a time');
 
   await p.close();
+
+  // 4b. Fit: photos X would crop say how much (his four tweet screenshots: 916x228, 914x288, 910x272, 902x326), and
+  // Fit all pads each to the widest card X shows, in place, keeping the order.
+  p = await open('https://x.com/home');
+  await attach(p, [[916, 228], [914, 288], [910, 272], [902, 326]]);
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-fit').length === 4);
+  assert.deepStrictEqual(await p.locator('.xpp-fit span').allTextContents(), ['71% cut off', '63% cut off', '65% cut off', '57% cut off']);
+  assert.strictEqual(await p.locator('.xpp-fitall').textContent(), 'Fit all');
+  await p.locator('.cmp').screenshot({ path: path.join(OUT, 'fit-before.png') });
+  await p.evaluate(() => {
+    window.__row = document.querySelector('.xpp-row');
+    window.__x.posts[0][1].mediaMetadata.altText = 'a described photo';
+  });
+  await p.click('.xpp-fitall');
+  await p.waitForFunction(() => window.__x.posts[0].length === 4 && window.__x.posts[0].every((m) => /-fit\.png$/.test(m.originalMediaFile.name)), null, { timeout: 10000 });
+  await settle(p);
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 4 && !document.querySelector('.xpp-fit'), null, { timeout: 8000 });
+  const fitted = await p.evaluate(() => window.__x.posts[0].map((m) => [m.originalMediaFile.name, +(m.originalMediaFile.width / m.originalMediaFile.height).toFixed(3)]));
+  assert.deepStrictEqual(fitted.map((f) => f[0]), ['a-fit.png', 'b-fit.png', 'c-fit.png', 'd-fit.png']);
+  assert.ok(fitted.every((f) => f[1] <= 1.1765 && f[1] > 1.15), 'each fitted photo is a hair under X\'s widest card: ' + JSON.stringify(fitted));
+  await p.waitForSelector('.xpp-undo', { timeout: 4000 });
+  const altB = await p.evaluate(() => window.__x.posts[0].map((m) => m.mediaMetadata.altText || '').join('|'));
+  assert.strictEqual(altB, '|a described photo||', 'the fitted photo keeps its description');
+  assert.strictEqual(await p.locator('.xpp-note').count(), 0);
+  await p.locator('.cmp').screenshot({ path: path.join(OUT, 'fit-after.png') });
+  // Undo: the original files, in place, and the cut-off chips again
+  await p.click('.xpp-undo');
+  await settle(p);
+  await p.waitForFunction(() => window.__x.posts[0].map((m) => m.originalMediaFile.name).join() === 'a.png,b.png,c.png,d.png', null, { timeout: 10000 });
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-fit').length === 4 && !document.querySelector('.xpp-undo'), null, { timeout: 8000 });
+  const back4 = await p.evaluate(() => window.__x.posts[0].map((m) => `${m.originalMediaFile.width}x${m.originalMediaFile.height}`).join());
+  assert.strictEqual(back4, '916x228,914x288,910x272,902x326', 'Undo brings back the originals');
+  assert.ok(await p.evaluate(() => window.__row === document.querySelector('.xpp-row')), 'the row is never redrawn through Fit and Undo (nothing blinks)');
+  assert.strictEqual(await p.evaluate(() => window.__x.posts[0][1].mediaMetadata.altText), 'a described photo', 'and Undo gives it back to the original');
+  await p.close();
+  // Fit one, then another: each Undo steps back one, and Undo stays until there's nothing left to undo
+  p = await open('https://x.com/home');
+  await attach(p, [[916, 228], [914, 288], [910, 272], [902, 326]]);
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-fit').length === 4);
+  const xNames = () => p.evaluate(() => window.__x.posts[0].map((m) => m.originalMediaFile.name).join());
+  const xIs = (v) => p.waitForFunction((v) => window.__x.posts[0].map((m) => m.originalMediaFile.name).join() === v && !document.querySelector('.xpp[data-busy]'), v, { timeout: 10000 });
+  await p.click('.xpp-card:nth-child(1) .xpp-fit [data-do=fit]');
+  await p.click('.xpp-card:nth-child(2) .xpp-fit [data-do=fit]');
+  await xIs('a-fit.png,b-fit.png,c.png,d.png');
+  await p.click('.xpp-undo');
+  await xIs('a-fit.png,b.png,c.png,d.png');
+  assert.strictEqual(await p.locator('.xpp-undo').count(), 1, 'one more step to undo');
+  await p.click('.xpp-undo');
+  await xIs('a.png,b.png,c.png,d.png');
+  await p.waitForFunction(() => !document.querySelector('.xpp-undo:not(.is-out)') && document.querySelectorAll('.xpp-fit').length === 4, null, { timeout: 4000 });
+  assert.strictEqual(await xNames(), 'a.png,b.png,c.png,d.png');
+  await p.close();
+  // one Fit: only that photo changes
+  p = await open('https://x.com/home');
+  await attach(p, [[1600, 400], [1000, 1000], [800, 1000]]);
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-fit').length === 1);
+  assert.strictEqual(await p.locator('.xpp-fitall').count(), 0, 'Fit all only with two or more cut off');
+  await p.click('.xpp-fit [data-do=fit]');
+  await p.waitForFunction(() => window.__x.posts[0].map((m) => m.originalMediaFile.name).join() === 'a-fit.png,b.png,c.png', null, { timeout: 10000 });
+  await settle(p);
+  // any other change to the photos ends the Undo
+  await p.waitForSelector('.xpp-undo', { timeout: 4000 });
+  await p.click('.xpp-card:nth-child(3) [data-act=remove]');
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 2);
+  await p.waitForTimeout(300);
+  assert.strictEqual(await p.locator('.xpp-undo').count(), 0, 'removing a photo ends the Undo');
+  await p.close();
+  ok('cut-off photos say how much; Fit and Fit all show them whole, in place, descriptions kept; Undo restores them');
+
+  // 4c. Six GIFs at once. X's website stops at 4 GIFs or videos; the row shows all six in the order picked, X's
+  // list never holds more than 4, and the post carries all six media ids in the row's order.
+  const FIX = path.join(__dirname, 'fixtures');
+  const rowNames = (p) => p.evaluate(() => [...document.querySelectorAll('.xpp-card')].map((c) => (c._want.parked ? c._want.parked.name : ((window.__x.posts[0] || []).find((m) => m.originalMediaFile.url === c._want.key) || { originalMediaFile: { name: '?' } }).originalMediaFile.name)).join());
+  p = await open('https://x.com/home');
+  await p.setInputFiles('input[type=file]', [1, 2, 3, 4, 5, 6].map((k) => path.join(FIX, `g${k}.gif`)));
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 6 && !document.querySelector('.xpp[data-busy]'), null, { timeout: 20000 });
+  assert.strictEqual(await rowNames(p), 'g1.gif,g2.gif,g3.gif,g4.gif,g5.gif,g6.gif');
+  assert.ok(await p.evaluate(() => window.__x.posts[0].length <= 4), 'X holds at most 4');
+  assert.deepStrictEqual(await p.evaluate(() => window.__x.toasts), [], 'X never says no');
+  await p.locator('.cmp').screenshot({ path: path.join(OUT, 'six-gifs.png') });
+  await p.focus('.xpp-card:nth-child(1)');
+  await p.keyboard.press('Shift+ArrowRight');
+  await settle(p);
+  assert.strictEqual(await rowNames(p), 'g2.gif,g1.gif,g3.gif,g4.gif,g5.gif,g6.gif');
+  await p.click('[data-testid=tweetButtonInline]');
+  await p.waitForFunction(() => !document.querySelector('.xpp'), null, { timeout: 5000 });
+  const postIds = sent.pop().variables.media.media_entities.map((e) => e.media_id);
+  assert.strictEqual(await p.evaluate((ids) => ids.map((id) => window.__x.ids[id]).join(), postIds), 'g2.gif,g1.gif,g3.gif,g4.gif,g5.gif,g6.gif');
+  await p.close();
+  ok('six GIFs: X stops at 4, the row shows all six, and the post carries all six in the row’s order');
+
+  // 4d. A video plays in its card, next to a GIF; neither offers Fit.
+  p = await open('https://x.com/home');
+  await p.setInputFiles('input[type=file]', [path.join(FIX, 'v.mp4'), path.join(FIX, 'g1.gif')]);
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 2, null, { timeout: 8000 });
+  const vid = await p.evaluate(() => ({ video: !!document.querySelector('.xpp-card:first-child video'), fit: document.querySelectorAll('.xpp-fit [data-do]').length }));
+  assert.deepStrictEqual(vid, { video: true, fit: 0 });
+  await p.close();
+  ok('a video plays in its card next to a GIF');
+
+  // 4e. Split: a panorama becomes pieces no wider than X's widest card, in its place; Undo puts it back.
+  p = await open('https://x.com/home');
+  await attach(p, [[2400, 500], [800, 1000]]);
+  await p.waitForSelector('.xpp-fit [data-do=split]');
+  await p.click('.xpp-fit [data-do=split]');
+  await p.waitForFunction(() => window.__x.posts[0].length > 2 && !document.querySelector('.xpp[data-busy]'), null, { timeout: 10000 });
+  const pieces = await p.evaluate(() => window.__x.posts[0].map((m) => [m.originalMediaFile.name, m.originalMediaFile.width, m.originalMediaFile.height]));
+  const n = pieces.length - 1;
+  assert.deepStrictEqual(pieces.map((x) => x[0]), [...Array.from({ length: n }, (_, i) => `a-${i + 1}of${n}.png`), 'b.png']);
+  assert.ok(pieces.slice(0, n).every(([, w, h]) => w / h <= 1.1765 && w / h > 0.9), 'pieces at X’s widest card: ' + JSON.stringify(pieces));
+  assert.ok(pieces.slice(0, n).reduce((t, [, w]) => t + w, 0) < 2400, 'the seams are skipped');
+  assert.strictEqual(await p.locator('.xpp-card').count(), n + 1);
+  await p.locator('.cmp').screenshot({ path: path.join(OUT, 'split.png') });
+  await p.click('.xpp-undo');
+  await p.waitForFunction(() => window.__x.posts[0].map((m) => m.originalMediaFile.name).join() === 'a.png,b.png' && !document.querySelector('.xpp[data-busy]'), null, { timeout: 10000 });
+  assert.strictEqual(await p.locator('.xpp-card').count(), 2);
+  await p.close();
+  ok('split: a panorama becomes pieces at X’s widest card, seams skipped; Undo puts it back');
+
+  // 4f. A lone panorama: X posts it whole as a thin strip, so a bar over X's own strip offers Split; the pieces
+  // then take over as the row. Undo goes back to the strip.
+  p = await open('https://x.com/home');
+  await attach(p, [[2400, 500]]);
+  await p.waitForSelector('.xpp-split', { timeout: 8000 });
+  const solo = await p.evaluate(() => ({ title: document.querySelector('.xpp-title').textContent, btn: document.querySelector('.xpp-split').textContent, xTileShown: document.querySelector('[data-testid=attachments]').dataset.xpp !== 'on' }));
+  assert.deepStrictEqual(solo, { title: 'Posts as a thin strip', btn: solo.btn, xTileShown: true });
+  assert.ok(/^Split into \d+$/.test(solo.btn), solo.btn);
+  await p.click('.xpp-split');
+  await p.waitForFunction(() => window.__x.posts[0].length > 1 && !document.querySelector('.xpp[data-busy]'), null, { timeout: 10000 });
+  const lonePieces = await p.evaluate(() => window.__x.posts[0].map((m) => m.originalMediaFile.name));
+  assert.strictEqual(lonePieces.length, Number(solo.btn.match(/\d+/)[0]));
+  assert.ok(lonePieces.every((n, i) => n === `a-${i + 1}of${lonePieces.length}.png`), JSON.stringify(lonePieces));
+  assert.strictEqual(await p.evaluate(() => document.querySelector('.xpp-title').textContent), 'How it shows on x.com');
+  await p.click('.xpp-undo');
+  await p.waitForFunction(() => window.__x.posts[0].length === 1 && !document.querySelector('.xpp[data-busy]'), null, { timeout: 10000 });
+  await p.waitForSelector('.xpp-split', { timeout: 4000 });
+  await p.close();
+  ok('a lone panorama: X’s thin strip stays, Split into pieces takes over, Undo goes back');
 
   // 5. Two squares fill the width; one photo hands the post box back to X.
   p = await open('https://x.com/home');

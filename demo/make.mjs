@@ -1,4 +1,4 @@
-// The demo picture for Photo Preview for X: one sunset scene cut into 7 tall strips (214x2046, the size that fills
+// The demo picture for Post Preview for X: one sunset scene cut into 7 tall strips (214x2046, the size that fills
 // X's tallest row without a swipe). The files are named so they attach out of order; dragging them into order in
 // the post box puts the picture back together.
 //   node demo/make.mjs   writes whole.png, strips/1.png..7.png (scrambled) and order.txt next to this file

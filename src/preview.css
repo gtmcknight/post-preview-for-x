@@ -29,9 +29,6 @@
   font-size: 13px;
   line-height: 16px;
 }
-.xpp-hint {
-  margin-left: auto;
-}
 .xpp-note {
   flex-basis: 100%;
 }
@@ -78,13 +75,31 @@
   opacity: 0.85;
   z-index: 1;
 }
-.xpp-card img {
+.xpp-card img,
+.xpp-card video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   user-select: none;
   -webkit-user-drag: none;
+}
+/* a fitted photo drawn whole on its padding colour; X's crop is the same image scaled up (see look() in preview.js) */
+.xpp-card.is-whole img {
+  object-fit: contain;
+}
+.xpp[hidden] {
+  display: none;
+}
+/* a lone panorama: the bar only (X's own strip below shows it as it will post) */
+.xpp[data-solo="1"] .xpp-sizer {
+  display: none;
+}
+.xpp[data-solo="1"] .xpp-label {
+  margin-bottom: 0;
+}
+.xpp .is-out {
+  pointer-events: none;
 }
 
 /* Remove and Edit, as X draws them on a photo: round, dark glass, white icon. Shown on hover so the preview
@@ -128,3 +143,51 @@
   height: 15px;
   fill: currentColor;
 }
+
+/* A photo X would crop says how much, and offers to fit it: always shown (it's a warning, not a tool), in the same
+   dark glass as X's buttons on a photo. Undo and Fit all sit in the label row. */
+.xpp-fit {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(15, 20, 25, 0.78);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  font: 500 13px/1 TwitterChirp, -apple-system, "system-ui", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  white-space: nowrap;
+}
+.xpp-fit button {
+  height: 28px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #1d9bf0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.xpp-fit button:hover { text-decoration: underline; }
+.xpp-acts {
+  position: relative;
+  margin-left: auto;
+  display: inline-flex;
+  gap: 16px;
+}
+.xpp-act {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d9bf0;
+  font: 700 13px/16px TwitterChirp, -apple-system, "system-ui", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  cursor: pointer;
+}
+.xpp-act:hover { text-decoration: underline; }

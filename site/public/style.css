@@ -1,4 +1,4 @@
-/* Photo Preview for X: the page and its privacy policy. Night by default (X's own look), day behind
+/* Post Preview for X: the page and its privacy policy. Night by default (X's own look), day behind
    [data-theme="light"]. Built from taylor.fyi/map-for-google-photos' sheet. */
 
 :root {
@@ -16,6 +16,7 @@
   --avatar: #333639;
   --accent: #1d9bf0;
   --focus: #1d9bf0;
+  --band: #16181c; /* every other section: X's own raised grey */
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -34,6 +35,7 @@
   --button-hover: #272c30;
   --on-button: #ffffff;
   --avatar: #cfd9de;
+  --band: #eff3f4; /* the day hairline's grey, as a fill */
 }
 
 /* the flip between day and night happens at once, not as a hundred transitions */
@@ -81,7 +83,7 @@ code { font-family: var(--mono); font-size: inherit; }
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 520px;
-  gap: 64px;
+  gap: 48px;
   align-items: center;
   padding-top: 40px;
 }
@@ -175,22 +177,23 @@ figure img {
   outline: 1px solid var(--img-line); outline-offset: -1px;
 }
 figcaption { margin: 0 0 12px; font-size: 14px; color: var(--text-2); text-align: center; }
-.proof { margin-top: 120px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; max-width: 900px; margin: 0 auto; }
-.proof p, .privacy p { margin: 32px auto 0; max-width: 40em; font-size: 18px; line-height: 1.45; color: var(--text-2); text-align: center; text-wrap: pretty; }
-.proof b, .privacy b { color: var(--text); font-weight: 700; }
-.side { display: grid; grid-template-columns: 434px minmax(0, 1fr); gap: 64px; align-items: center; max-width: 900px; margin-left: auto; margin-right: auto; }
-.side p { margin: 0; text-align: left; }
+.one { max-width: 434px; margin: 0 auto; }
+
+/* the sections: full-width bands, a hairline between, every other one on the raised grey; the point first, then the proof */
+.hero-wrap { padding-bottom: 96px; }
+.band { padding: 96px 0; border-top: 1px solid var(--line); }
+.band.alt { background: var(--band); }
+.band h2 { margin: 0; font-size: clamp(32px, 4vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; text-align: center; text-wrap: balance; }
+.say { margin: 16px auto 48px; max-width: 36em; font-size: 18px; line-height: 1.45; color: var(--text-2); text-align: center; text-wrap: pretty; }
 
 /* privacy, said once, plainly */
-.privacy { max-width: 680px; margin: 120px auto 0; text-align: center; }
-.privacy p { margin: 0 auto; text-wrap: balance; }
-.privacy .more { margin-top: 16px; font-size: 16px; font-weight: 500; color: var(--text); }
+.privacy .say { margin-bottom: 0; text-wrap: balance; }
+.privacy .more { margin: 16px 0 0; text-align: center; font-size: 16px; font-weight: 500; color: var(--text); }
 
+.foot-band { border-top: 1px solid var(--line); }
 .foot {
-  margin-top: 96px;
-  padding: 24px 0 40px;
-  border-top: 1px solid var(--line);
+  padding-top: 24px; padding-bottom: 40px;
   display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px;
   font-size: 14px; color: var(--text-2);
 }
@@ -205,6 +208,7 @@ figcaption { margin: 0 0 12px; font-size: 14px; color: var(--text-2); text-align
 .doc ul { margin: 12px 0 0; padding-left: 1.25em; }
 .doc li + li { margin-top: 12px; }
 .doc .meta { margin-top: 48px; font-size: 14px; }
+.doc + .foot-band { margin-top: 96px; }
 
 @media (hover: hover) and (pointer: fine) {
   .theme:hover { background: var(--hover); }
@@ -215,8 +219,6 @@ figcaption { margin: 0 0 12px; font-size: 14px; color: var(--text-2); text-align
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: 40px; }
   .post { max-width: 520px; }
-  .side { grid-template-columns: 1fr; gap: 32px; }
-  .side figure { max-width: 434px; }
 }
 
 @media (max-width: 600px) {
@@ -225,11 +227,14 @@ figcaption { margin: 0 0 12px; font-size: 14px; color: var(--text-2); text-align
   .lead { font-size: 18px; }
   .post { padding: 12px 12px 16px; }
   .media { margin-left: 0; }
-  .proof, .privacy { margin-top: 88px; }
+  .band { padding: 64px 0; }
+  .hero-wrap { padding-bottom: 64px; }
+  .say { margin-bottom: 32px; text-align: left; }
+  .band h2 { text-align: left; }
+  .privacy .more { text-align: left; }
   .pair { grid-template-columns: 1fr; gap: 32px; max-width: 434px; }
-  .proof p, .privacy p { text-align: left; }
   figure img { border-radius: 10px; }
-  .foot { margin-top: 72px; flex-direction: column; align-items: center; }
+  .foot { flex-direction: column; align-items: center; }
   .doc { padding-top: 32px; }
 }
 

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photo Preview for X</title>
-<meta name="description" content="A free Chrome extension that shows your photos the way X will post them, and lets you drag them into order.">
+<title>Post Preview for X (Twitter): see your post before you send it</title>
+<meta name="description" content="Free Chrome extension that shows your photos, GIFs and videos the way X (Twitter) will post them. Fit cropped screenshots, split panoramas, drag into any order, post more than 4 GIFs.">
 <meta name="theme-color" content="#000000">
-<link rel="canonical" href="https://taylor.fyi/x-preview/">
+<link rel="canonical" href="https://taylor.fyi/post-preview-for-x/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Photo Preview for X">
-<meta property="og:description" content="See the post before you post: your photos the way X will show them, in the order you drag them into.">
-<meta property="og:url" content="https://taylor.fyi/x-preview/">
-<meta property="og:image" content="https://taylor.fyi/x-preview/og.jpg">
+<meta property="og:title" content="Post Preview for 𝕏">
+<meta property="og:description" content="See the post before you post: fit what 𝕏 would crop, split panoramas, drag into any order, post more than 4 GIFs.">
+<meta property="og:url" content="https://taylor.fyi/post-preview-for-x/">
+<meta property="og:image" content="https://taylor.fyi/post-preview-for-x/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -32,22 +32,23 @@
 </head>
 <body>
 <header class="wrap top">
-  <a class="mark" href="./"><img src="icon.svg" alt="" width="28" height="28">Photo Preview for X</a>
+  <a class="mark" href="./"><img src="icon.svg" alt="" width="28" height="28">Post Preview for 𝕏</a>
   <button class="theme" type="button" aria-label="Switch to day">
     <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
   </button>
 </header>
 
-<main class="wrap">
+<main>
+  <div class="wrap hero-wrap">
   <section class="hero">
     <div class="pitch">
       <h1>See the post before you post</h1>
-      <p class="lead">A free Chrome extension that shows your photos the way X will post them.</p>
+      <p class="lead">A free Chrome extension that shows your photos, GIFs and videos the way 𝕏 will post them.</p>
       <div class="cta">
-        <a class="button computer" href="photo-preview-for-x.zip" download>Download for Chrome</a>
+        <a class="button computer" href="post-preview-for-x.zip" download>Download for Chrome</a>
         <p class="steps computer">Unzip it, open <code>chrome://extensions</code>, turn on Developer mode, and choose Load unpacked.</p>
-        <button class="button phone" type="button" data-url="https://taylor.fyi/x-preview/">Copy link for your computer</button>
+        <button class="button phone" type="button" data-url="https://taylor.fyi/post-preview-for-x/">Copy link for your computer</button>
         <p class="steps phone">It runs in Chrome on a computer.</p>
       </div>
     </div>
@@ -66,38 +67,99 @@
       <p class="sr" aria-live="polite"></p>
     </div>
   </section>
+  </div>
 
-  <section class="proof" aria-label="What it does">
+  <section class="band alt" aria-label="What it does">
+    <div class="wrap">
+    <h2>Every photo at its real shape and crop</h2>
+    <p class="say">𝕏's post box crops each one to the same tile. This uses the sizing rule 𝕏's website uses, checked against 28 live posts.</p>
     <div class="pair">
       <figure>
         <figcaption>On x.com today</figcaption>
-        <img src="img/before.webp" width="1120" height="1066" loading="lazy" decoding="async" alt="X's post box with seven photos attached: two cropped tiles showing a slice of sky.">
+        <img src="img/before.webp" width="1120" height="1066" loading="lazy" decoding="async" alt="𝕏's post box with seven photos attached: two cropped tiles showing a slice of sky.">
       </figure>
       <figure>
-        <figcaption>On x.com with Photo Preview</figcaption>
-        <img src="img/after.webp" width="942" height="1288" loading="lazy" decoding="async" alt="The same post box with Photo Preview: all seven photos side by side, a whole sunset.">
+        <figcaption>On x.com with Post Preview</figcaption>
+        <img src="img/after.webp" width="942" height="1288" loading="lazy" decoding="async" alt="The same post box with Post Preview: all seven photos side by side, a whole sunset.">
       </figure>
     </div>
-    <p><b>Every photo at its real shape and crop.</b> X's post box crops each one to the same tile. This uses the sizing rule X's website uses, checked against 28 live posts.</p>
+    </div>
   </section>
 
-  <section class="proof side">
-    <figure><img src="img/hover.webp" width="760" height="840" loading="lazy" decoding="async" alt="A photo in the preview with remove and edit buttons in its corner."></figure>
-    <p><b>Edit and remove stay on each photo.</b> Hover one for the same Edit and remove the post box gives you. Moving a photo re-adds it in its new place, so add its description again after.</p>
+  <section class="band" aria-label="Fit">
+    <div class="wrap">
+    <h2>Screenshots stay whole</h2>
+    <p class="say">A photo 𝕏 would crop says how much gets cut off. Fit shows all of it, padded in its own edge colour.</p>
+    <div class="pair">
+      <figure>
+        <figcaption>On x.com today</figcaption>
+        <img src="img/fit-before.webp" width="912" height="995" loading="lazy" decoding="async" alt="𝕏's post box with four screenshots of posts, each cropped to a slice, marked 40% and 61% cut off, with Fit all at the top.">
+      </figure>
+      <figure>
+        <figcaption>On x.com with Post Preview</figcaption>
+        <img src="img/fit-after.webp" width="912" height="995" loading="lazy" decoding="async" alt="The same post box after Fit all: each screenshot whole on a wide card.">
+      </figure>
+    </div>
+    </div>
   </section>
 
-  <section class="privacy" aria-label="Privacy">
-    <p><b>Nothing leaves your computer.</b> No permissions, no account, no server. It only changes your post when you remove or drag a photo, and then through X's own controls.</p>
+  <section class="band alt" aria-label="Split">
+    <div class="wrap">
+    <h2>Panoramas post big</h2>
+    <p class="say">𝕏 posts a panorama as a thin strip. Split turns it into big pieces that line up as you swipe.</p>
+    <div class="pair">
+      <figure>
+        <figcaption>On x.com today</figcaption>
+        <img src="img/split-before.webp" width="912" height="614" loading="lazy" decoding="async" alt="𝕏's post box with one panorama of a sunset over the sea, shown as a thin strip, with Split into 5 at the top.">
+      </figure>
+      <figure>
+        <figcaption>On x.com with Post Preview</figcaption>
+        <img src="img/split-after.webp" width="912" height="995" loading="lazy" decoding="async" alt="The same panorama as big pieces side by side, the horizon running straight across them.">
+      </figure>
+    </div>
+    </div>
+  </section>
+
+  <section class="band" aria-label="More than 4 GIFs or videos">
+    <div class="wrap">
+    <h2>Post 20 GIFs or videos, not 4</h2>
+    <p class="say">𝕏's website stops at 4. Pick up to 20 and they all go in, posted in the order you set.</p>
+    <div class="pair">
+      <figure>
+        <figcaption>On x.com today</figcaption>
+        <img src="img/gifs-before.webp" width="819" height="1040" loading="lazy" decoding="async" alt="𝕏's post box holding four GIFs, with 𝕏's message: Please choose up to 4 photos, videos, or GIFs.">
+      </figure>
+      <figure>
+        <figcaption>On x.com with Post Preview</figcaption>
+        <img src="img/gifs-after.webp" width="800" height="822" loading="lazy" decoding="async" alt="The post box's preview row holding more GIFs than 𝕏 allows, ready to drag into order.">
+      </figure>
+    </div>
+    </div>
+  </section>
+
+  <section class="band alt" aria-label="Edit and remove">
+    <div class="wrap">
+    <h2>Edit and remove stay on each photo</h2>
+    <p class="say">Hover one for the same Edit and remove the post box gives you. Descriptions stay with their photos when you move them.</p>
+    <div class="one"><figure><img src="img/hover.webp" width="760" height="840" loading="lazy" decoding="async" alt="A photo in the preview with remove and edit buttons in its corner."></figure></div>
+    </div>
+  </section>
+
+  <section class="band privacy" aria-label="Privacy">
+    <div class="wrap">
+    <h2>Nothing leaves your computer</h2>
+    <p class="say">No permissions, no account, no server. It changes your post only when you ask it to.</p>
     <p class="more"><a href="privacy">Privacy policy</a></p>
+    </div>
   </section>
 </main>
 
-<footer class="wrap foot">
+<footer class="foot-band"><div class="wrap foot">
   <span>Not affiliated with X Corp.</span>
-  <a href="https://github.com/gtmcknight/photo-preview-for-x">Source on GitHub</a>
+  <a href="https://github.com/gtmcknight/post-preview-for-x">Source on GitHub</a>
   <a href="https://x.com/taylor_">Made by @taylor_</a>
   <a href="/extensions/">More extensions</a>
-</footer>
+</div></footer>
 <script src="carousel.js" defer></script>
 <script src="demo.js" defer></script>
 <script src="copy.js" defer></script>
