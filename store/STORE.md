@@ -1,4 +1,4 @@
-# Chrome Web Store listing: Post Preview for 𝕏 1.1.0
+# Chrome Web Store listing: Post Preview for 𝕏 1.0.0
 
 Upload: `post-preview-for-x-<version>.zip` from `npm run zip` (repo root). Submitted 2026-11-30 as item ikdbklgoggoopcefeldbpljoncbeklek. Images: `store/1.png` to `4.png` (1280x800, in that order), `store/tile.png` (440x280 small promo tile). Icon comes from the zip (128x128).
 
