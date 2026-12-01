@@ -15,7 +15,9 @@ Upload: `post-preview-for-x-<version>.zip` from `npm run zip` (repo root). Submi
 **Description:**
 
 ```
-The post box crops every picture you attach to the same small tile, so you can't see what a multi-image post will look like until it's out. Post Preview shows you first: attach 2 to 20 images, GIFs or videos and they appear in the post box at their real shape, size and crop, laid out the way the website will show them.
+See how 𝕏 (Twitter) will crop your photos before you post.
+
+𝕏's post box crops every picture you attach to the same small tile, so you can't see what a multi-image post will look like until it's out. Post Preview shows you first: attach 2 to 20 images, GIFs or videos and they appear in the post box at their real shape, size and crop, laid out the way x.com will show them.
 
 What it does:
 - Shows the real layout, built on the same sizing rule the website uses and checked against live posts: tall images, wide ones, and the row that peeks at the next.

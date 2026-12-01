@@ -189,6 +189,14 @@ figcaption { margin: 0 0 12px; font-size: 14px; color: var(--text-2); text-align
 .band h2 { margin: 0; font-size: clamp(32px, 4vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; text-align: center; text-wrap: balance; }
 .say { margin: 16px auto 48px; max-width: 36em; font-size: 18px; line-height: 1.45; color: var(--text-2); text-align: center; text-wrap: pretty; }
 
+/* how X crops each photo shape, as a table to look things up in */
+.crops { margin: 0 auto; width: 100%; max-width: 600px; border-collapse: collapse; font-size: 16px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.crops th, .crops td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.crops thead th { font-size: 14px; color: var(--text-2); }
+.crops tbody th { font-weight: 500; }
+.crops td { color: var(--text-2); }
+.note { margin: 24px auto 0; max-width: 600px; font-size: 14px; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+
 /* privacy, said once, plainly */
 .privacy .say { margin-bottom: 0; text-wrap: balance; }
 .privacy .more { margin: 16px 0 0; text-align: center; font-size: 16px; font-weight: 500; color: var(--text); }

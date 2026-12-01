@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Post Preview for X (Twitter): see your post before you send it</title>
-<meta name="description" content="Free Chrome extension that shows your photos, GIFs and videos the way X (Twitter) will post them. Fit cropped screenshots, split panoramas, drag into any order, post more than 4 GIFs.">
+<title>Twitter image crop preview: see how X will crop your photos · Post Preview</title>
+<meta name="description" content="See how X (Twitter) will crop your photos before you post. A free Chrome extension that shows the crop in the post box, keeps screenshots whole, splits panoramas and posts more than 4 GIFs.">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://taylor.fyi/post-preview-for-x/">
 <meta property="og:type" content="website">
@@ -43,8 +43,8 @@
   <div class="wrap hero-wrap">
   <section class="hero">
     <div class="pitch">
-      <h1>See the post before you post</h1>
-      <p class="lead">A free Chrome extension that shows your photos, GIFs and videos the way 𝕏 will post them.</p>
+      <h1>See how 𝕏 will crop your photos before you post</h1>
+      <p class="lead">𝕏 (Twitter) crops photos to fit a post. This free Chrome extension shows the crop in the post box, before you post.</p>
       <div class="cta">
         <a class="button computer" href="https://chromewebstore.google.com/detail/post-preview-for-%F0%9D%95%8F/ikdbklgoggoopcefeldbpljoncbeklek">Add to Chrome</a>
         <button class="button phone" type="button" data-url="https://taylor.fyi/post-preview-for-x/">Copy link for your computer</button>
@@ -145,7 +145,28 @@
     </div>
   </section>
 
-  <section class="band privacy" aria-label="Privacy">
+  <section class="band" id="crops" aria-label="How 𝕏 crops photos">
+    <div class="wrap">
+    <h2>How 𝕏 (Twitter) crops your photos</h2>
+    <p class="say">One photo shows whole, from tall phone shots to wide panoramas. In a post of 2 to 20, 𝕏 cuts the sides off any photo wider than 1.18:1, so make them 1.15:1 (1242&nbsp;x&nbsp;1080) or narrower.</p>
+    <table class="crops">
+      <thead><tr><th scope="col">Photo shape</th><th scope="col">1 photo</th><th scope="col">2 to 20 photos</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Tall: 9:16, 3:4, 4:5</th><td>Whole</td><td>Whole</td></tr>
+        <tr><th scope="row">Square, 1:1</th><td>Whole</td><td>Whole</td></tr>
+        <tr><th scope="row">1.15:1</th><td>Whole</td><td>Whole</td></tr>
+        <tr><th scope="row">4:3</th><td>Whole</td><td>88% of the width</td></tr>
+        <tr><th scope="row">3:2</th><td>Whole</td><td>78%</td></tr>
+        <tr><th scope="row">16:9</th><td>Whole</td><td>66%</td></tr>
+        <tr><th scope="row">2:1</th><td>Whole</td><td>59%</td></tr>
+        <tr><th scope="row">3:1 panorama</th><td>Whole</td><td>39%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Measured on x.com in Chrome on a computer, December 2026. Posts of 2 or more follow the sizing code x.com runs, checked against 28 live posts. Single photos checked on live posts from 0.44:1 to 3.5:1. The phone apps may differ.</p>
+    </div>
+  </section>
+
+  <section class="band alt privacy" aria-label="Privacy">
     <div class="wrap">
     <h2>Nothing leaves your computer</h2>
     <p class="say">No permissions, no account, no server. It changes your post only when you ask it to.</p>
