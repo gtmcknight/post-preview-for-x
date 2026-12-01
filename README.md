@@ -20,13 +20,11 @@ It reads what you attach in 𝕏's post box, on your computer. It asks Chrome fo
 
 ## Install
 
-1. Download [post-preview-for-x.zip](https://taylor.fyi/post-preview-for-x/post-preview-for-x.zip) and unzip it.
-2. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick the unzipped folder.
-3. Open [x.com](https://x.com) and attach 2 or more photos to a post.
+Add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/post-preview-for-%F0%9D%95%8F/ikdbklgoggoopcefeldbpljoncbeklek), then open [x.com](https://x.com) and attach 2 or more photos to a post.
 
 ## Install from source
 
-Load this folder unpacked the same way (step 2). There's no build step.
+In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick this folder. There's no build step.
 
 ## Develop
 

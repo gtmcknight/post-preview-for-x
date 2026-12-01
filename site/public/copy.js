@@ -10,7 +10,7 @@
       await navigator.clipboard.writeText(b.dataset.url);
       b.textContent = 'Link copied';
     } catch {
-      b.textContent = 'taylor.fyi/x-preview'; // no clipboard: show the link to type instead
+      b.textContent = 'taylor.fyi/post-preview-for-x'; // no clipboard: show the link to type instead
     }
     timer = setTimeout(() => (b.textContent = label), 2400);
   });
