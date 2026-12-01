@@ -122,6 +122,8 @@ button.button { border: 0; font: 500 16px/1 var(--font); cursor: pointer; }
 }
 .steps { margin: 12px 0 0; max-width: 30em; font-size: 14px; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
 .steps code { color: var(--text); }
+.badge { display: block; width: fit-content; margin-top: 16px; line-height: 0; }
+.badge img { display: block; height: 48px; width: auto; }
 
 /* the demo: a post box holding the extension's row, laid out like X's (avatar, then the post's column) */
 .post {
