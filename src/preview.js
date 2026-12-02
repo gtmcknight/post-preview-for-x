@@ -448,6 +448,22 @@
       pv = [...root.querySelectorAll('.xpp')].find((x) => !(x.nextElementSibling && x.nextElementSibling.dataset.testid === 'attachments')) || null;
       if (pv) att.before(pv);
     }
+    if (parking.has(root) && jobOf.has(root)) {
+      if (!pv) {
+        pv = document.createElement('div');
+        pv.className = 'xpp';
+        pv.setAttribute('role', 'group');
+        pv.setAttribute('aria-label', TITLE);
+        wire(pv);
+      }
+      if (pv.nextElementSibling !== att) att.before(pv);
+      pv._job = root;
+      delete pv.dataset.solo;
+      pv.hidden = false;
+      drawJob(pv, jobOf.get(root), att.offsetWidth ? readAttachments(att) : null);
+      if (att.dataset.xpp !== 'on') att.dataset.xpp = 'on'; // X's tiles stay hidden under the strip
+      return;
+    }
     if ((pv && (pv.dataset.busy || pv.dataset.drag)) || parking.has(root)) {
       if (att.dataset.xpp !== 'on' && pv && pv.dataset.solo !== '1') att.dataset.xpp = 'on'; // X's tiles stay hidden while it catches up
       return; // mid-drag the row is ahead of X on purpose
@@ -984,28 +1000,107 @@
   const orderOf = new WeakMap(); // post box -> the row's order to draw next (after a pick of many)
   const noteOf = new WeakMap(); // post box -> a note for the next draw
   const parking = new Set(); // post boxes mid-park
+  const jobOf = new WeakMap(); // post box -> what's being added: { files, urls, st: 'wait' | 'up' | 'done' | 'fail' each, src: X's blob URL -> file }
+  const mark = (root, src, st) => {
+    const job = jobOf.get(root);
+    const k = job && job.src.get(src);
+    if (k == null) return;
+    job.st[k] = st;
+    schedule();
+  };
+
+  // While a pick of many goes up: one card per file in the order picked, each with its upload's progress (X's own
+  // uploadProgress, 0 to 1), and a count of what's ready. X's tiles stay hidden under it.
+  function drawJob(pv, job, items) {
+    if (!pv.querySelector('.xpp-jrow')) {
+      pv.innerHTML = '<div class="xpp-label" aria-live="polite"><span class="xpp-title"></span></div><div class="xpp-jrow"></div>';
+      const row = pv.querySelector('.xpp-jrow');
+      job.files.forEach((f, k) => {
+        const card = document.createElement('div');
+        card.className = 'xpp-jc';
+        const video = f.type.startsWith('video/');
+        const el = document.createElement(video ? 'video' : 'img');
+        if (video) Object.assign(el, { muted: true, preload: 'metadata' });
+        else el.alt = '';
+        el.src = job.urls[k];
+        const bar = document.createElement('i');
+        bar.className = 'xpp-jbar';
+        card.append(el, bar);
+        row.append(card);
+      });
+    }
+    const live = new Map((Array.isArray(items) ? items : []).map((it) => [it.src, it]));
+    const srcOf = new Map([...job.src].map(([src, k]) => [k, src]));
+    const cards = pv.querySelectorAll('.xpp-jc');
+    let ready = 0;
+    let failed = 0;
+    job.st.forEach((st, k) => {
+      if (st === 'done') ready++;
+      if (st === 'fail') failed++;
+      const card = cards[k];
+      if (!card) return;
+      const it = st === 'up' ? live.get(srcOf.get(k)) : null;
+      const p = st === 'done' ? 1 : it && it.media && typeof it.media.uploadProgress === 'number' ? it.media.uploadProgress : 0;
+      if (card.dataset.s !== st) card.dataset.s = st;
+      card.style.setProperty('--p', String(Math.max(0, Math.min(1, p))));
+    });
+    const n = job.files.length;
+    const t = pv.querySelector('.xpp-title');
+    const text = `${ready} of ${n} uploaded` + (failed ? `, ${failed} failed` : '');
+    if (t && t.textContent !== text) t.textContent = text;
+  }
   const rootOfInput = (input) => postBoxOf(input); // on x.com the picker sits inside the toolbar, in a branch of its own
 
+  // Whether files added to a post box are ours to take: more GIFs and videos than X's 4, in a single post.
+  function takesMany(root, files) {
+    if (!root || !singlePost(root) || parking.has(root) || !root.querySelector('input[type="file"]')) return false;
+    const att = root.querySelector('[data-testid="attachments"]');
+    const items = att ? readAttachments(att) : [];
+    if (items === WAIT) return false; // still loading: X decides, as usual
+    const held = items || [];
+    if (held.length && !held[0].media) return false; // without X's props there are no upload ids to keep
+    const parked = parkedOf.get(root) || [];
+    const gv = held.filter((it) => it.kind !== 'photo').length + files.filter(isGV).length;
+    if (gv <= GV) return false; // X takes it as usual
+    if (held.length + parked.length + files.length > MAX) return false; // past X's 20: X says so
+    return true;
+  }
+
+  // Picked with the post box's file picker.
   window.addEventListener(
     'change',
     (e) => {
       const input = e.target;
       if (selfAdd || !(input instanceof HTMLInputElement) || input.type !== 'file' || !input.files || !input.files.length) return;
       const root = rootOfInput(input);
-      if (!root || !singlePost(root) || parking.has(root)) return;
       const files = [...input.files];
-      const att = root.querySelector('[data-testid="attachments"]');
-      const items = att ? readAttachments(att) : [];
-      if (items === WAIT) return; // still loading: X decides, as usual
-      const held = items || [];
-      if (held.length && !held[0].media) return; // without X's props there are no upload ids to keep
-      const parked = parkedOf.get(root) || [];
-      const gv = held.filter((it) => it.kind !== 'photo').length + files.filter(isGV).length;
-      if (gv <= GV) return; // X takes it as usual
-      if (held.length + parked.length + files.length > MAX) return; // past X's 20: X says so
+      if (!takesMany(root, files)) return;
       e.stopImmediatePropagation();
       e.preventDefault();
       input.value = '';
+      park(root, files);
+    },
+    true
+  );
+
+  // Dropped on the post box. X reads a drop itself (no file picker, read live 2026-12-01) and turns away more than
+  // 4 GIFs or videos ("Please choose up to 4 photos, videos, or GIFs.") with nothing added.
+  window.addEventListener(
+    'drop',
+    (e) => {
+      const dt = e.dataTransfer;
+      if (selfAdd || !dt || !dt.files || !dt.files.length || !(e.target instanceof Element)) return;
+      const root = postBoxOf(e.target);
+      const files = [...dt.files]; // now: the list empties once this returns
+      if (!takesMany(root, files)) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      // X saw the drag come in: an empty drop where this one landed lets it go (it adds nothing, says nothing)
+      try {
+        e.target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer(), clientX: e.clientX, clientY: e.clientY }));
+      } catch {
+        /* X keeps its drop look a moment longer */
+      }
       park(root, files);
     },
     true
@@ -1037,6 +1132,7 @@
     const out = [];
     for (const it of items) {
       const id = await uploaded(root, it);
+      mark(root, it.src, id ? 'done' : 'fail');
       if (!id) continue;
       const file = await asFile(it);
       // src: X's blob URL it had, so the row can find it again
@@ -1061,18 +1157,20 @@
   async function park(root, files) {
     parking.add(root);
     const pv = [...root.querySelectorAll('.xpp')][0] || null;
-    const before = pv ? [...pv.querySelector('.xpp-row').children].map((c) => c._want.parked || c._want.key) : [];
+    const row0 = pv && pv.querySelector('.xpp-row');
+    const before = row0 ? [...row0.children].map((c) => c._want.parked || c._want.key) : [];
     const placed = new Map(); // file -> parked entry or X's blob URL
-    // uploads through X take a while: the title counts them in
-    const progress = () => {
-      const p = [...root.querySelectorAll('.xpp')][0];
-      if (p) title(p, `Adding ${Math.min(files.length, placed.size + 1)} of ${files.length}…`);
-    };
-    progress();
+    // uploads through X take a while: from the first second, a card per file shows where it is (see drawJob)
+    const job = { files, urls: files.map((f) => URL.createObjectURL(f)), st: files.map(() => 'wait'), src: new Map() };
+    jobOf.set(root, job);
+    const tick = setInterval(schedule, 400);
+    schedule();
+    const empty = !root.querySelector('[data-testid="attachments"]');
     try {
       let pending = files.slice();
       for (let guard = 0; pending.length && guard < 40; guard++) {
-        const held = (await readBack(root)) || [];
+        // an empty post box has nothing to read back (readBack would wait out X's mid-change grace for nothing)
+        const held = guard === 0 && empty ? [] : (await readBack(root)) || [];
         const room = GV - held.filter((it) => it.kind !== 'photo').length;
         if (room <= 0) {
           // X's GIF and video slots are full: park those already uploaded, keeping one so X still has a post
@@ -1092,8 +1190,14 @@
         await addFiles(root, batch, held.length + batch.length);
         const now = (await readBack(root)) || [];
         const fresh = now.filter((it) => !had.has(it.src));
-        batch.forEach((f, i) => fresh[i] && placed.set(f, fresh[i].src));
-        progress();
+        batch.forEach((f, i) => {
+          if (!fresh[i]) return;
+          placed.set(f, fresh[i].src);
+          const k = files.indexOf(f);
+          job.src.set(fresh[i].src, k);
+          job.st[k] = 'up';
+        });
+        schedule();
         if (pending.some(isGV)) {
           // more to come: park this turn's GIFs and videos to free their slots
           const gvs = fresh.filter((it) => it.kind !== 'photo');
@@ -1101,7 +1205,14 @@
           await parkItems(root, gvs.slice(0, gvs.length - keep));
         }
       }
+      // what stays in X's post box goes up too before the strip gives way to the row
+      for (const it of (await readBack(root)) || []) {
+        if (job.st[job.src.get(it.src)] === 'up') mark(root, it.src, (await uploaded(root, it)) ? 'done' : 'fail');
+      }
     } finally {
+      clearInterval(tick);
+      jobOf.delete(root);
+      setTimeout(() => job.urls.forEach((u) => URL.revokeObjectURL(u)), 4000);
       // the row's order: what was there, then the new ones as picked (anything parked on the way is found again
       // by the blob URL X had given it)
       const store = parkedOf.get(root) || [];
@@ -1252,7 +1363,7 @@
     for (const pv of document.querySelectorAll('.xpp')) {
       if (pv.dataset.busy || pv.dataset.drag) continue; // mid-change X may drop and rebuild its attachments block: hold the row
       const s = state.get(pv);
-      if (s && parking.has(s.root)) continue;
+      if ((s && parking.has(s.root)) || (pv._job && parking.has(pv._job))) continue;
       const att = pv.nextElementSibling;
       if (!att || att.dataset.testid !== 'attachments' || !composerOf(att)) {
         // the post box emptied (sent, or closed): nothing stays parked for the next post

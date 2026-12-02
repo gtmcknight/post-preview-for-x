@@ -1,12 +1,12 @@
-# Chrome Web Store listing: Post Preview for 𝕏 1.0.0
+# Chrome Web Store listing: Post Preview for 𝕏
 
 Upload: `post-preview-for-x-<version>.zip` from `npm run zip` (repo root). Submitted 2026-11-30 as item ikdbklgoggoopcefeldbpljoncbeklek. Images: `store/1.png` to `4.png` (1280x800, in that order), `store/tile.png` (440x280 small promo tile). Icon comes from the zip (128x128).
 
-## Store listing
+## Store listing (1.1.0, submitted 2026-12-02)
 
 **Name** (from the manifest): Post Preview for 𝕏
 
-**Summary** (from the manifest, 124 characters): See your post as 𝕏 will show it: fit or split photos 𝕏 would crop, drag into any order, and post more than 4 GIFs or videos.
+**Summary** (from the manifest, 121 characters): See how 𝕏 (Twitter) will crop your photos before you post: fit or split them, drag into any order, post more than 4 GIFs.
 
 **Category:** Social & Communication (or Social, whichever the dashboard lists)
 
@@ -15,7 +15,9 @@ Upload: `post-preview-for-x-<version>.zip` from `npm run zip` (repo root). Submi
 **Description:**
 
 ```
-The post box crops every picture you attach to the same small tile, so you can't see what a multi-image post will look like until it's out. Post Preview shows you first: attach 2 to 20 images, GIFs or videos and they appear in the post box at their real shape, size and crop, laid out the way the website will show them.
+See how 𝕏 (Twitter) will crop your photos before you post.
+
+𝕏's post box crops every picture you attach to the same small tile, so you can't see what a multi-image post will look like until it's out. Post Preview shows you first: attach 2 to 20 images, GIFs or videos and they appear in the post box at their real shape, size and crop, laid out the way x.com will show them.
 
 What it does:
 - Shows the real layout, built on the same sizing rule the website uses and checked against live posts: tall images, wide ones, and the row that peeks at the next.
@@ -23,7 +25,7 @@ What it does:
 - Split: a panorama becomes big pieces that line up as you swipe across them.
 - Drag into any order, or move one with Shift and the arrow keys. Descriptions stay with their pictures.
 - Undo steps back through every move, fit and split.
-- More than 4 GIFs or videos: the website stops at 4; this takes them all and posts them in your order.
+- More than 4 GIFs or videos: the website stops at 4; this takes them all, picked or dragged in, shows each one uploading, and posts them in your order.
 - Edit and remove on each one when you hover it, the same ones 𝕏 gives you.
 - Follows the light, dim and dark themes.
 
@@ -32,23 +34,9 @@ No permissions, no account, nothing collected. It runs only on x.com, and change
 Not affiliated with X Corp. X is a trademark of X Corp., which doesn't make or endorse this extension.
 ```
 
-## Next update (not submitted yet)
+**What changed in 1.1.0:** more than 4 GIFs or videos can be dragged in from the desktop as well as picked; while they go up, a card per file shows its upload progress and a count ("9 of 15 uploaded"); no wait before the first upload on an empty post box. Listing: "𝕏 (Twitter)" in the summary and first line.
 
-Saved 2026-12-01 to go out with the next package, so the listing goes through review once. Both put the word people search ("twitter image crop") in the listing, which never says Twitter today.
-
-**Summary** (manifest `description`; change it in the next version's manifest):
-
-```
-See how 𝕏 (Twitter) will crop your photos before you post: fit or split them, drag into any order, post more than 4 GIFs.
-```
-
-**Description:** replace its first paragraph with these two; the rest stays.
-
-```
-See how 𝕏 (Twitter) will crop your photos before you post.
-
-𝕏's post box crops every picture you attach to the same small tile, so you can't see what a multi-image post will look like until it's out. Post Preview shows you first: attach 2 to 20 images, GIFs or videos and they appear in the post box at their real shape, size and crop, laid out the way x.com will show them.
-```
+1.0.0 (submitted 2026-11-30) had the summary "See your post as 𝕏 will show it: fit or split photos 𝕏 would crop, drag into any order, and post more than 4 GIFs or videos." and the description without the first line.
 
 ## Privacy practices
 

@@ -23,6 +23,7 @@ const THEMES = {
 const MOCK = `
 const S = window.__x = { posts: [], edits: [], next: 1, ids: {}, toasts: [] };
 const fibers = !location.search.includes('fibers=0');
+const slow = location.search.includes('slow=1');
 function props(el, chain) { if (!fibers) return; let f = null; for (const p of chain.slice().reverse()) f = { memoizedProps: p, return: f }; el.__reactFiber$mock = f; }
 function tile(post, m) {
   const g = document.createElement('div');
@@ -83,17 +84,41 @@ window.__add = async (post, files) => {
       await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }));
       w = v.videoWidth; h = v.videoHeight;
     } else { const img = new Image(); img.src = url; await img.decode(); w = img.naturalWidth; h = img.naturalHeight; }
-    // like X: the file goes up at once, and its media id comes back
+    // like X: the file goes up at once, and its media id comes back (?slow: over ~0.9 s, uploadProgress 0 to 1)
     const uploadId = String(2127000000000000000n + BigInt(S.next * 7919));
     S.ids[uploadId] = file.name;
-    S.posts[post].push({ id: S.next++, uploadId, uploading: false, uploadProgress: 1, uploadFailed: false, uploadPromise: Promise.resolve(),
-      originalMediaFile: { name: file.name, url, width: w, height: h, type: file.type, isImage: !isGV(file), isGif: file.type === 'image/gif', isVideo: file.type.startsWith('video/') }, mediaMetadata: {} });
+    const m = { id: S.next++, uploadId, uploading: false, uploadProgress: 1, uploadFailed: false, uploadPromise: Promise.resolve(),
+      originalMediaFile: { name: file.name, url, width: w, height: h, type: file.type, isImage: !isGV(file), isGif: file.type === 'image/gif', isVideo: file.type.startsWith('video/') }, mediaMetadata: {} };
+    if (slow) {
+      Object.assign(m, { uploadId: null, uploading: true, uploadProgress: 0 });
+      m.uploadPromise = new Promise((done) => {
+        let k = 0;
+        const t = setInterval(() => {
+          m.uploadProgress = Math.min(1, ++k / 6);
+          if (k < 6) return;
+          clearInterval(t);
+          Object.assign(m, { uploadId, uploading: false });
+          done();
+        }, 150);
+      });
+    }
+    S.posts[post].push(m);
   }
   render(post);
 };
 // X's website takes at most 4 GIFs or videos in a post, and says so
 document.querySelector('input[type=file]').addEventListener('change', (e) => {
   const files = [...e.target.files];
+  const gv = (S.posts[0] || []).filter((m) => !m.originalMediaFile.isImage).length + files.filter(isGV).length;
+  if (gv > 4) { S.toasts.push('Please choose up to 4 photos, videos, or GIFs.'); return; }
+  window.__add(0, files);
+});
+// A drop on the post box: X reads it itself, no file picker (read live 2026-12-01), with the same limit
+document.querySelector('.cmp').addEventListener('dragover', (e) => e.preventDefault());
+document.querySelector('.cmp').addEventListener('drop', (e) => {
+  e.preventDefault();
+  const files = [...e.dataTransfer.files];
+  if (!files.length) return;
   const gv = (S.posts[0] || []).filter((m) => !m.originalMediaFile.isImage).length + files.filter(isGV).length;
   if (gv > 4) { S.toasts.push('Please choose up to 4 photos, videos, or GIFs.'); return; }
   window.__add(0, files);
@@ -122,7 +147,7 @@ function page(theme, posts) {
     .cmp{padding:12px 16px 0;border-bottom:1px solid ${t.line}}
     .row{display:flex;gap:12px;margin-bottom:12px}.avatar{width:40px;height:40px;border-radius:50%;background:#536471;flex:none}
     .eds{flex:1;min-width:0}.ed{min-height:56px;font-size:20px;line-height:28px;padding:8px 0;outline:none}
-    [role=group]{position:relative;border-radius:16px;overflow:hidden}[role=group] img{width:100%;height:100%;object-fit:cover;display:block}
+    [data-testid=attachments] [role=group]{position:relative;border-radius:16px;overflow:hidden}[data-testid=attachments] [role=group] img{width:100%;height:100%;object-fit:cover;display:block}
     [role=group] .box{position:absolute;left:8px;top:8px}[role=group]>button{position:absolute;right:8px;top:8px}
     .tags{color:rgb(113,118,123);font-size:13px;margin-top:8px}
     .toolbar{display:flex;align-items:center;gap:16px;height:48px;padding-left:52px}.ic{width:20px;height:20px;border-radius:4px;background:rgb(29,155,240);opacity:.6}
@@ -401,6 +426,54 @@ function page(theme, posts) {
   assert.strictEqual(await p.evaluate((ids) => ids.map((id) => window.__x.ids[id]).join(), postIds), 'g2.gif,g1.gif,g3.gif,g4.gif,g5.gif,g6.gif');
   await p.close();
   ok('six GIFs: X stops at 4, the row shows all six, and the post carries all six in the row’s order');
+
+  // 4c2. Six GIFs dropped on the post box (X reads a drop itself and turns away more than 4): the same as picked.
+  const gifs = [1, 2, 3, 4, 5, 6].map((k) => ({ name: `g${k}.gif`, b64: fs.readFileSync(path.join(FIX, `g${k}.gif`)).toString('base64') }));
+  const drop = (p, files) => p.evaluate((files) => {
+    const dt = new DataTransfer();
+    for (const f of files) dt.items.add(new File([Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0))], f.name, { type: 'image/gif' }));
+    const ed = document.querySelector('[data-testid=tweetTextarea_0]');
+    for (const t of ['dragenter', 'dragover', 'drop']) ed.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt }));
+  }, files);
+  p = await open('https://x.com/home');
+  await drop(p, gifs);
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 6 && !document.querySelector('.xpp[data-busy]'), null, { timeout: 20000 });
+  assert.strictEqual(await rowNames(p), 'g1.gif,g2.gif,g3.gif,g4.gif,g5.gif,g6.gif');
+  assert.deepStrictEqual(await p.evaluate(() => window.__x.toasts), [], 'X never says no');
+  await p.close();
+  ok('six GIFs dropped on the post box: taken like six picked, in order, and X never says no');
+
+  // 4c3. While many go up: a card per file from the first second, each with its upload's progress, then the row.
+  p = await open('https://x.com/home?slow=1');
+  await p.evaluate(() => {
+    window.__seen = { cards: 0, up: 0, part: 0, titles: new Set() };
+    new MutationObserver(() => {
+      const cs = document.querySelectorAll('.xpp-jc');
+      window.__seen.cards = Math.max(window.__seen.cards, cs.length);
+      for (const c of cs) {
+        if (c.dataset.s === 'up') window.__seen.up++;
+        const v = parseFloat(c.style.getPropertyValue('--p'));
+        if (v > 0 && v < 1) window.__seen.part++;
+      }
+      const t = document.querySelector('.xpp-title');
+      if (t && document.querySelector('.xpp-jrow')) window.__seen.titles.add(t.textContent);
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
+  const t0 = Date.now();
+  await p.setInputFiles('input[type=file]', [1, 2, 3, 4, 5, 6].map((k) => path.join(FIX, `g${k}.gif`)));
+  await p.waitForSelector('.xpp-jrow', { timeout: 3000 });
+  const shownIn = Date.now() - t0;
+  assert.ok(shownIn < 2000, 'the strip shows within 2 s: ' + shownIn);
+  await p.waitForFunction(() => [...document.querySelectorAll('.xpp-jc')].some((c) => c.dataset.s === 'done') && [...document.querySelectorAll('.xpp-jc')].some((c) => c.dataset.s !== 'done'), null, { timeout: 10000 });
+  await p.locator('.cmp').screenshot({ path: path.join(OUT, 'adding-gifs.png') });
+  await p.waitForFunction(() => document.querySelectorAll('.xpp-card').length === 6 && !document.querySelector('.xpp-jrow'), null, { timeout: 30000 });
+  const seen = await p.evaluate(() => ({ cards: window.__seen.cards, up: window.__seen.up, part: window.__seen.part, titles: [...window.__seen.titles] }));
+  assert.strictEqual(seen.cards, 6, 'a card per file');
+  assert.ok(seen.up > 0 && seen.part > 0, 'cards show uploads part done: ' + JSON.stringify(seen));
+  assert.ok(seen.titles.includes('0 of 6 uploaded') && seen.titles.some((t) => /^[1-5] of 6 uploaded$/.test(t)), 'the count climbs: ' + JSON.stringify(seen.titles));
+  assert.strictEqual(await rowNames(p), 'g1.gif,g2.gif,g3.gif,g4.gif,g5.gif,g6.gif');
+  await p.close();
+  ok('many going up: a card per file within 2 s, each with its progress, the count climbing, then the row');
 
   // 4d. A video plays in its card, next to a GIF; neither offers Fit.
   p = await open('https://x.com/home');

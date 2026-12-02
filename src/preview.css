@@ -191,3 +191,51 @@
   cursor: pointer;
 }
 .xpp-act:hover { text-decoration: underline; }
+
+/* Adding many GIFs or videos: a card per file, in the order picked, each with its upload's progress along the bottom
+   (X's blue). Waiting ones are faint; a failed one is faint with a red bar. */
+.xpp-jrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px;
+}
+.xpp-jc {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid var(--xpp-edge);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.xpp-jc img,
+.xpp-jc video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.xpp-jc[data-s="up"] img,
+.xpp-jc[data-s="up"] video {
+  opacity: 0.7;
+}
+.xpp-jc[data-s="done"] img,
+.xpp-jc[data-s="done"] video {
+  opacity: 1;
+}
+.xpp-jbar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: calc(var(--p, 0) * 100%);
+  background: #1d9bf0;
+  transition: width 0.3s, opacity 0.3s;
+}
+.xpp-jc[data-s="done"] .xpp-jbar {
+  opacity: 0;
+}
+.xpp-jc[data-s="fail"] .xpp-jbar {
+  width: 100%;
+  background: #f4212e;
+}
