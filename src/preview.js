@@ -1227,7 +1227,9 @@
   function takesMany(root, files) {
     if (!root || !singlePost(root) || parking.has(root) || !root.querySelector('input[type="file"]')) return false;
     // The new build counts media its own way (2 photos and 6 GIFs picked together left 4, no word why; read live
-    // 2026-12-19) and how it sends a post is unread: X decides, until a real post has shown the way.
+    // 2026-12-19), so park's batches can't be trusted there yet: X decides, until a real post has shown the way.
+    // It sends a post the same way (read 2026-12-20, blocked before it left: fetch to api.x.com/graphql/…/CreateTweet,
+    // variables.media.media_entities of { media_id }), so hookPosting would carry parked ids once that's known.
     if (isNew(root)) return false;
     const att = attIn(root);
     const items = att ? readAttachments(att) : [];
