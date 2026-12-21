@@ -9,6 +9,7 @@
 - Fit: a photo 𝕏 would crop says how much gets cut off, and Fit shows all of it on 𝕏's widest card, padded in its own edge colour. Fit all does every one.
 - Split: a panorama becomes big pieces that line up as you swipe, the gap between cards skipped so the horizon runs straight.
 - More than 4 GIFs or videos: 𝕏's website stops at 4. This posts up to 20, in your order.
+  - Off on 𝕏's new post box (rolling out December 2026) until a real post has shown how it sends media. There, drag to reorder goes through 𝕏's own reorder: nothing is re-uploaded.
 - Undo steps back through every move, fit and split. Descriptions stay with their photos throughout.
 - Edit and remove on each photo, the same ones 𝕏 gives you. Follows 𝕏's light, dim and dark themes.
 
@@ -30,6 +31,7 @@ In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpa
 
 - `npm test` checks the sizing against real posts.
 - `npm run e2e` loads the extension in Chromium against a mock of 𝕏's post box (its attachment list, file picker, uploader, description store and Post button) and saves screenshots to `.shots/`. It needs [Playwright](https://playwright.dev) installed globally.
+  - Both builds of the post box are mocked: the old one (data-testids, role=group tiles) and the new one (`data-composer`, `li[data-media-tile]` tiles, 𝕏's own keyboard reorder). `XPP_INJECT=1 npm run e2e` runs on Playwright's headless shell with the files added by hand, for when its full Chromium isn't installed.
 - `npm run zip` packs the extension for the Chrome Web Store. `npm run icons` redraws the icons.
 - After a change, reload the extension at `chrome://extensions` and refresh x.com: open tabs keep the old script.
 
@@ -37,6 +39,7 @@ In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpa
 
 - `src/carousel.js`: 𝕏's carousel sizing, ported line for line from its web client. Aspect ratios in, the row's height and each photo's box out.
 - `src/preview.js`: runs in the page (MAIN world) so it can read 𝕏's attachment list from React's props: order, upload ids, descriptions, and 𝕏's own Edit and remove for each. It hides 𝕏's tiles and draws the row in their place.
+  - Two builds of the post box (December 2026): the old one marks its parts with data-testids and holds the media list in one component's props; the new one (`data-composer`) marks nothing, each `li[data-media-tile]` tile carries its own `mediaItem` and `onRemove`, and the post box is the nearest block holding the textarea and the file picker. Both are read into the same item shape.
   - The row is the source of truth. One worker makes 𝕏's list match it, removing and re-adding files through the post box's own file picker: a move, Fit's padded copy, Split's pieces. Descriptions go back through 𝕏's own store.
   - Past 4 GIFs or videos, each extra one goes up through 𝕏's uploader and is set aside with its id. When the post is sent, its media list is rewritten to the row's, in the row's order.
 - `src/preview.css`: the row as 𝕏 draws it: 1px edges, 8px corners, 4px gaps.

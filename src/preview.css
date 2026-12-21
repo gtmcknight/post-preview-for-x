@@ -13,6 +13,23 @@
   overflow: hidden !important;
   visibility: hidden !important;
 }
+/* the new post box's tiles (data-composer, 2026-12) step aside the same way; while a move goes through X's own
+   keyboard reorder (data-xpp="move", see reorderNative) they're only out of sight, since focus never reaches a
+   hidden tile */
+[data-xpp="on"] > ul:has(> li[data-media-tile]),
+[data-xpp="move"] > ul:has(> li[data-media-tile]) {
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+[data-xpp="on"] > ul:has(> li[data-media-tile]) {
+  visibility: hidden !important;
+}
+[data-xpp="move"] > ul:has(> li[data-media-tile]) {
+  opacity: 0 !important;
+}
 
 .xpp {
   box-sizing: border-box;

@@ -25,7 +25,21 @@
   function applyTheme() {
     if (themeKey && Date.now() - themeAt < 2000) return;
     themeAt = Date.now();
-    const rgb = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255]).map(Number);
+    // the body's colour, or (the new build paints the body nothing) the first painted block behind a post box
+    let rgb = null;
+    for (const el of [document.body, document.documentElement, ...(function* () {
+      for (let e = document.querySelector(`${NEW_TILE}, [data-composer], textarea`); e; e = e.parentElement) yield e;
+    })()]) {
+      const c = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      if (c.length >= 3 && (c.length === 3 || c[3] > 0.5)) {
+        rgb = c;
+        break;
+      }
+    }
+    if (!rgb) {
+      themeAt = 0; // nothing painted yet: look again next time, keep the stylesheet's own (dark) colours
+      return;
+    }
     const name = rgb[0] > 200 ? 'light' : rgb[0] + rgb[1] + rgb[2] === 0 ? 'dark' : 'dim';
     pageColor = `rgb(${rgb.slice(0, 3).join(',')})`;
     if (name === themeKey) return;
@@ -52,10 +66,42 @@
     }
     return null;
   }
+  // The new post box (data-composer, read live 2026-12-19) has no data-testids: the nearest block holding both
+  // the post's textarea and its file picker is the post box (the pop-up's and the page's alike).
+  function newBoxOf(start) {
+    let el = start.parentElement;
+    for (let i = 0; el && i < 40; i++, el = el.parentElement) {
+      if (el.querySelector('textarea') && el.querySelector('input[type="file"]')) return el;
+    }
+    return null;
+  }
   function composerOf(att) {
     if (att.closest('article')) return null; // photos in a posted tweet
-    return postBoxOf(att);
+    return isOldAtt(att) ? postBoxOf(att) : newBoxOf(att);
   }
+
+  // ---------- two builds of X's post box ----------
+  // The old one marks its parts (attachments, toolBar, tweetTextarea_N) and draws each attachment as a role=group
+  // tile, with the media list in React props. The new one (data-composer, 2026-12) marks nothing: a ul of
+  // li[data-media-tile] tiles, each with its own mediaItem and onRemove in props, under a block that also holds
+  // its reorder hint. That block stands in for the old attachments block: the row goes before it, and its ul
+  // steps aside (preview.css).
+  const NEW_TILE = 'li[data-media-tile]';
+  const isOldAtt = (el) => !!el && el.nodeType === 1 && el.dataset.testid === 'attachments';
+  const newAttOf = (tile) => (tile && tile.parentElement && tile.parentElement.tagName === 'UL' ? tile.parentElement.parentElement : null);
+  const isNewAtt = (el) => !!el && el.nodeType === 1 && el.tagName !== 'UL' && !!el.querySelector(`:scope > ul > ${NEW_TILE}`);
+  const isAtt = (el) => isOldAtt(el) || isNewAtt(el);
+  const attIn = (root) => root.querySelector('[data-testid="attachments"]') || newAttOf(root.querySelector(NEW_TILE));
+  const allAtts = () => {
+    const out = [...document.querySelectorAll('[data-testid="attachments"]')];
+    for (const tile of document.querySelectorAll(NEW_TILE)) {
+      const a = newAttOf(tile);
+      if (a && !out.includes(a)) out.push(a);
+    }
+    return out;
+  };
+  // a post box of the new build: its tiles, or a textarea where the old build has its marked text box
+  const isNew = (root) => !!root && (!!root.querySelector(NEW_TILE) || (!!root.querySelector('textarea') && !root.querySelector('[data-testid^="tweetTextarea_"]')));
 
   function propsUp(el, test, depth = 40) {
     const key = Object.keys(el).find((k) => k.startsWith('__reactFiber'));
@@ -68,23 +114,68 @@
   }
 
   // X's tiles: one per attachment, each a role=group with Edit (last of the buttons before remove) and remove (last).
-  const tilesIn = (att) => [...att.querySelectorAll('[role="group"]')].filter((g) => g.querySelector('img, video'));
+  // In the new build, one li per attachment (a tile on its way out stays a moment, marked data-leaving).
+  const tilesIn = (att) =>
+    isNewAtt(att)
+      ? [...att.querySelectorAll(NEW_TILE)].filter((g) => !g.hasAttribute('data-leaving') && g.querySelector('img, video'))
+      : [...att.querySelectorAll('[role="group"]')].filter((g) => g.querySelector('img, video'));
   function buttonsOf(tile) {
+    const labelled = tile.querySelector('button[data-remove-media], button[aria-label^="Remove"]');
+    if (labelled) return { remove: labelled, edit: tile.querySelector('button[aria-label^="Edit"]') };
     const all = [...tile.querySelectorAll('button')];
     const remove = all[all.length - 1] || null;
     const box = remove && remove.previousElementSibling;
     const inBox = box ? [...box.querySelectorAll('button')] : [];
     return { remove, edit: inBox[inBox.length - 1] || null };
   }
+  // The new build's media item: { id, previewUrl, source: { file }, content: { kind: 0 GIF, 1 photo }, status:
+  // { stage: 'ready', mediaId }, metadata }.
+  const newAlt = (m) => (m.metadata && (m.metadata.altText || m.metadata.alt || m.metadata.description)) || '';
+  function newItem(tile) {
+    const el = tile.querySelector('img, video');
+    const p = el && propsUp(el, (q) => q.mediaItem && q.mediaItem.id != null && typeof q.onRemove === 'function', 12);
+    if (!p) return null;
+    const m = p.mediaItem;
+    const file = m.source && m.source.file && typeof m.source.file.type === 'string' ? m.source.file : null;
+    const type = (file && file.type) || '';
+    const kind =
+      type.startsWith('video/') || el.tagName === 'VIDEO' ? 'video' : type === 'image/gif' || (!type && m.content && m.content.kind === 0) ? 'gif' : 'photo';
+    const st = m.status || {};
+    const stage = String(st.stage || '');
+    const editBtn = tile.querySelector('button[aria-label^="Edit"]');
+    return {
+      id: m.id,
+      media: m,
+      kind,
+      tile,
+      file,
+      url: m.previewUrl || '',
+      name: (file && file.name) || tile.getAttribute('aria-label') || '',
+      described: !!newAlt(m) || !!(m.metadata && typeof m.metadata === 'object' && Object.keys(m.metadata).length),
+      alt: newAlt(m),
+      uploadId: st.mediaId != null ? String(st.mediaId) : null,
+      uploading: st.mediaId == null && !/fail|error/i.test(stage),
+      uploadFailed: /fail|error/i.test(stage),
+      uploadProgress: typeof st.progress === 'number' ? st.progress : null,
+      remove: () => p.onRemove(),
+      edit: editBtn ? () => editBtn.click() : null,
+    };
+  }
 
   // The attachments in the order X will post them, WAIT while one loads. Each: src (X's blob URL), w, h, kind
   // ('photo', 'gif' or 'video'), and from X's props its media item (upload id, upload state) when they're there.
+  // With props, src is the media item's own file URL, not the tile's: a GIF in a post that isn't the active one
+  // shows a still X makes for each tile it draws (module 412594, read 2026-12-02), so the tile's address changes
+  // under the same GIF, and a row keyed on it lost the place of every GIF X held.
   function readAttachments(att) {
     const tiles = tilesIn(att);
     if (!tiles.length) return null;
-    const list = propsUp(tiles[0], (p) => Array.isArray(p.media) && typeof p.onRemoveMedia === 'function');
+    const list = isNewAtt(att) ? null : propsUp(tiles[0], (p) => Array.isArray(p.media) && typeof p.onRemoveMedia === 'function');
     let items;
-    if (list) {
+    if (isNewAtt(att) && tiles.every((t) => newItem(t))) {
+      // the new build: the tiles sit in posting order, each with its own props
+      items = tiles.map(newItem);
+    } else if (list) {
       const byId = new Map();
       for (const t of tiles) {
         const p = propsUp(t, (q) => q.mediaItem && q.mediaItem.id != null, 12);
@@ -95,9 +186,15 @@
         media: m,
         kind: m.originalMediaFile && m.originalMediaFile.isVideo ? 'video' : m.originalMediaFile && m.originalMediaFile.isGif ? 'gif' : 'photo',
         tile: byId.get(m.id) || null,
+        url: (m.mediaFile && m.mediaFile.url) || (m.originalMediaFile && m.originalMediaFile.url) || '',
         name: (m.originalMediaFile && m.originalMediaFile.name) || '',
         described: !!(m.mediaMetadata && m.mediaMetadata.altText),
         alt: (m.mediaMetadata && m.mediaMetadata.altText) || '',
+        uploadId: m.uploadId != null ? String(m.uploadId) : null,
+        uploading: !!m.uploading,
+        uploadFailed: !!m.uploadFailed,
+        uploadProgress: typeof m.uploadProgress === 'number' ? m.uploadProgress : null,
+        uploadPromise: m.uploadPromise,
         remove: () => {
           const h = list.onRemoveMedia(m.id);
           if (typeof h === 'function') h();
@@ -124,7 +221,7 @@
         // a video: X's tile plays the file itself
         const f = it.media && it.media.originalMediaFile;
         it.kind = 'video';
-        it.src = video.currentSrc || video.src || (f && f.url) || '';
+        it.src = it.url || video.currentSrc || video.src || (f && f.url) || '';
         it.w = video.videoWidth || (f && f.width) || 0;
         it.h = video.videoHeight || (f && f.height) || 0;
         if (!it.src || !it.w || !it.h) {
@@ -139,7 +236,7 @@
         img.addEventListener('load', schedule, { once: true });
         return WAIT;
       }
-      it.src = img.currentSrc || img.src;
+      it.src = it.url || img.currentSrc || img.src;
       it.w = img.naturalWidth;
       it.h = img.naturalHeight;
     }
@@ -438,14 +535,19 @@
     enter(t);
   }
 
-  const singlePost = (root) => [...root.querySelectorAll('[data-testid^="tweetTextarea_"]')].filter((e) => /^tweetTextarea_\d+$/.test(e.dataset.testid)).length === 1;
+  // In the new build a thread's active post holds the file picker itself, so its own block would pass for a single
+  // post: the count is taken over the whole composer (data-composer: the pop-up's surface, or the page's block).
+  const singlePost = (root) =>
+    isNew(root)
+      ? (root.closest('[data-composer]') || root.querySelector('[data-composer]') || root).querySelectorAll('textarea').length === 1
+      : [...root.querySelectorAll('[data-testid^="tweetTextarea_"]')].filter((e) => /^tweetTextarea_\d+$/.test(e.dataset.testid)).length === 1;
 
   function render(att, root) {
     const prev = att.previousElementSibling;
     let pv = prev && prev.classList.contains('xpp') ? prev : null;
     if (!pv) {
       // Mid-change X may drop its attachments block and put up a new one: the row moves to the new block.
-      pv = [...root.querySelectorAll('.xpp')].find((x) => !(x.nextElementSibling && x.nextElementSibling.dataset.testid === 'attachments')) || null;
+      pv = [...root.querySelectorAll('.xpp')].find((x) => !isAtt(x.nextElementSibling)) || null;
       if (pv) att.before(pv);
     }
     if (parking.has(root) && jobOf.has(root)) {
@@ -465,7 +567,7 @@
       return;
     }
     if ((pv && (pv.dataset.busy || pv.dataset.drag)) || parking.has(root)) {
-      if (att.dataset.xpp !== 'on' && pv && pv.dataset.solo !== '1') att.dataset.xpp = 'on'; // X's tiles stay hidden while it catches up
+      if (!att.dataset.xpp && pv && pv.dataset.solo !== '1') att.dataset.xpp = 'on'; // X's tiles stay hidden while it catches up
       return; // mid-drag the row is ahead of X on purpose
     }
     const items = att.offsetWidth ? readAttachments(att) : null;
@@ -808,12 +910,13 @@
     for (let t = 0; t < ms / 50 && !ok(); t++) await sleep(50);
   };
   const asFile = async (it, k) => {
+    if (it.file && !(it.media && it.media.source && it.media.source.edit)) return it.file; // the new build keeps the file itself (unedited)
     const blob = await (await fetch(it.src)).blob();
     const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
     return new File([blob], it.name || `photo-${k + 1}.${ext}`, { type: blob.type });
   };
   const countIn = (root) => {
-    const a = root.querySelector('[data-testid="attachments"]');
+    const a = attIn(root);
     return a ? tilesIn(a).length : 0;
   };
   // Through the post box's own file picker, as if picked there. Ours: the GIF-and-video check below lets it by.
@@ -834,7 +937,7 @@
 
   async function readBack(root) {
     for (let t = 0; t < 80; t++) {
-      const att = root.querySelector('[data-testid="attachments"]');
+      const att = attIn(root);
       const items = att ? readAttachments(att) : null;
       if (items && items !== WAIT) return items;
       await sleep(50);
@@ -853,6 +956,62 @@
       want.file = from && (await slice(from, want.split));
     }
     return want.file || null;
+  }
+
+  // The new post box reorders on its own (read live 2026-12-19): Space or Enter on a tile picks it up, the arrow
+  // keys move it, Space or Enter drops it, and its key handler takes the events this sends. Tiles are put in
+  // place left to right, each one's landing checked; a tile that lands elsewhere ends it (false).
+  const press = (el, key) => {
+    for (const type of ['keydown', 'keyup']) el.dispatchEvent(new KeyboardEvent(type, { key, code: key === ' ' ? 'Space' : key, bubbles: true, cancelable: true }));
+  };
+  async function reorderNative(root, target) {
+    const att = attIn(root);
+    if (!att) return false;
+    // the tiles are hidden (visibility), which no focus reaches: while this runs they're only out of sight
+    att.dataset.xpp = 'move';
+    const had = document.activeElement;
+    try {
+      return await reorderKeys(root, target);
+    } finally {
+      if (att.dataset.xpp === 'move') att.dataset.xpp = 'on';
+      if (document.activeElement !== had) {
+        if (had && had.isConnected && had !== document.body) had.focus({ preventScroll: true });
+        else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      }
+    }
+  }
+  // X redraws its tiles when one drops, so a tile is known by its id, not its node.
+  const tileId = (li) => (li ? li.getAttribute('data-media-tile') : null);
+  async function reorderKeys(root, target) {
+    const at = (k) => {
+      const a = attIn(root);
+      return tileId(a ? tilesIn(a)[k] : null);
+    };
+    for (let k = 0; k < target.length; k++) {
+      const now = await readBack(root);
+      if (!now || now.length !== target.length) return false;
+      const j = now.findIndex((it) => it.src === target[k].key);
+      if (j < 0) return false;
+      if (j === k) continue;
+      const li = now[j].tile;
+      const id = tileId(li);
+      if (!id) return false;
+      li.focus({ preventScroll: true });
+      press(li, ' ');
+      await sleep(80);
+      for (let n = 0; n < j - k; n++) {
+        press(li, 'ArrowLeft');
+        await sleep(60);
+      }
+      press(li, ' ');
+      await until(() => at(k) === id, 1500);
+      if (at(k) !== id) {
+        press(li, 'Escape');
+        return false;
+      }
+      await sleep(120); // X's tiles glide into place
+    }
+    return true;
   }
 
   async function padded(file, aspect, pad) {
@@ -930,6 +1089,19 @@
     }));
     const files = await Promise.all(target.slice(first).map((w) => fileFor(w, store)));
     if (files.some((f) => !f)) return true;
+    // A plain move on the new build goes through X's own reorder: nothing is re-added, so ids, uploads and
+    // descriptions stay. If X doesn't follow, the file picker below does it the long way.
+    const plainMove = target.every((w) => w.key) && target.length === items.length && target.every((w) => items.some((it) => it.src === w.key));
+    if (plainMove && isNew(root) && !pv._noNative) {
+      if (await reorderNative(root, target)) {
+        const now = await readBack(root);
+        if (now) state.set(pv, { ...s, items: now });
+        return false;
+      }
+      pv._noNative = true;
+    }
+    // the new build has no store to give a re-added photo its description back (describe): say so up front
+    if (isNew(root) && items.slice(first).some((it) => it.described)) pv._note = 'Moved or fitted photos lose their descriptions: add them again.';
     const old = new Set(items.slice(first).map((it) => it.src));
     const motion = items.some((it) => it.kind !== 'photo') || files.some(isGV);
     if (first === 0 && !motion && items.length + files.length <= MAX) {
@@ -1040,7 +1212,7 @@
       const card = cards[k];
       if (!card) return;
       const it = st === 'up' ? live.get(srcOf.get(k)) : null;
-      const p = st === 'done' ? 1 : it && it.media && typeof it.media.uploadProgress === 'number' ? it.media.uploadProgress : 0;
+      const p = st === 'done' ? 1 : it && typeof it.uploadProgress === 'number' ? it.uploadProgress : 0;
       if (card.dataset.s !== st) card.dataset.s = st;
       card.style.setProperty('--p', String(Math.max(0, Math.min(1, p))));
     });
@@ -1054,7 +1226,10 @@
   // Whether files added to a post box are ours to take: more GIFs and videos than X's 4, in a single post.
   function takesMany(root, files) {
     if (!root || !singlePost(root) || parking.has(root) || !root.querySelector('input[type="file"]')) return false;
-    const att = root.querySelector('[data-testid="attachments"]');
+    // The new build counts media its own way (2 photos and 6 GIFs picked together left 4, no word why; read live
+    // 2026-12-19) and how it sends a post is unread: X decides, until a real post has shown the way.
+    if (isNew(root)) return false;
+    const att = attIn(root);
     const items = att ? readAttachments(att) : [];
     if (items === WAIT) return false; // still loading: X decides, as usual
     const held = items || [];
@@ -1108,18 +1283,18 @@
 
   // Wait until X has finished uploading an attachment (its own promise, then its state), and return its id.
   async function uploaded(root, it) {
-    if (it.media && it.media.uploadPromise) {
+    if (it.uploadPromise) {
       try {
-        await Promise.race([it.media.uploadPromise, sleep(120000)]);
+        await Promise.race([it.uploadPromise, sleep(120000)]);
       } catch {
         /* its state below says */
       }
     }
     for (let t = 0; t < 600; t++) {
       const now = (await readBack(root)) || [];
-      const m = (now.find((x) => x.src === it.src) || {}).media;
-      if (!m || m.uploadFailed) return null;
-      if (m.uploadId && !m.uploading) return String(m.uploadId);
+      const m = now.find((x) => x.src === it.src);
+      if (!m || !m.media || m.uploadFailed) return null;
+      if (m.uploadId && !m.uploading) return m.uploadId;
       await sleep(200);
     }
     return null;
@@ -1143,7 +1318,7 @@
       const live = now.find((x) => x.src === it.src);
       if (live && live.remove) live.remove();
       const gone = () => {
-        const a = root.querySelector('[data-testid="attachments"]');
+        const a = attIn(root);
         const r = a ? readAttachments(a) : [];
         return Array.isArray(r) && !r.some((x) => x.src === it.src);
       };
@@ -1165,7 +1340,7 @@
     jobOf.set(root, job);
     const tick = setInterval(schedule, 400);
     schedule();
-    const empty = !root.querySelector('[data-testid="attachments"]');
+    const empty = !attIn(root);
     try {
       let pending = files.slice();
       for (let guard = 0; pending.length && guard < 40; guard++) {
@@ -1291,7 +1466,7 @@
       const idOfCard = (c) => {
         if (c._want.parked) return c._want.parked.id;
         const it = s.items.find((x) => x.src === c._want.key);
-        return it && it.media && it.media.uploadId != null ? String(it.media.uploadId) : null;
+        return (it && it.uploadId) || null;
       };
       const ours = new Set(cards.filter((c) => !c._want.parked).map(idOfCard).filter(Boolean));
       let done = false;
@@ -1356,7 +1531,7 @@
     if (!document.body) return;
     applyTheme();
     // A thread holds one attachments block per post: each gets its own row.
-    for (const att of document.querySelectorAll('[data-testid="attachments"]')) {
+    for (const att of allAtts()) {
       const root = composerOf(att);
       if (root) render(att, root);
     }
@@ -1365,13 +1540,16 @@
       const s = state.get(pv);
       if ((s && parking.has(s.root)) || (pv._job && parking.has(pv._job))) continue;
       const att = pv.nextElementSibling;
-      if (!att || att.dataset.testid !== 'attachments' || !composerOf(att)) {
+      // The row stays while X's tiles are there, even with the post box unfindable for a moment (the old build
+      // takes its toolbar away while a post sends, and from a thread's post that isn't the active one): what's
+      // parked has to be in the post that goes out.
+      if (!isAtt(att) || att.closest('article')) {
         // the post box emptied (sent, or closed): nothing stays parked for the next post
-        if (s && !s.root.querySelector('[data-testid="attachments"]')) parkedOf.delete(s.root);
+        if (s && !attIn(s.root)) parkedOf.delete(s.root);
         pv.remove();
       }
     }
-    for (const att of document.querySelectorAll('[data-testid="attachments"][data-xpp]')) {
+    for (const att of document.querySelectorAll('[data-xpp]')) {
       const prev = att.previousElementSibling;
       if (!prev || !prev.classList.contains('xpp')) delete att.dataset.xpp;
     }
