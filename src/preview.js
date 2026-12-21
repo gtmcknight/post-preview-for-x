@@ -75,6 +75,7 @@
     }
     return null;
   }
+  const boxOf = (start) => postBoxOf(start) || newBoxOf(start);
   function composerOf(att) {
     if (att.closest('article')) return null; // photos in a posted tweet
     return isOldAtt(att) ? postBoxOf(att) : newBoxOf(att);
@@ -1221,16 +1222,15 @@
     const text = `${ready} of ${n} uploaded` + (failed ? `, ${failed} failed` : '');
     if (t && t.textContent !== text) t.textContent = text;
   }
-  const rootOfInput = (input) => postBoxOf(input); // on x.com the picker sits inside the toolbar, in a branch of its own
+  const rootOfInput = (input) => boxOf(input); // on x.com the picker sits inside the toolbar, in a branch of its own
 
   // Whether files added to a post box are ours to take: more GIFs and videos than X's 4, in a single post.
   function takesMany(root, files) {
     if (!root || !singlePost(root) || parking.has(root) || !root.querySelector('input[type="file"]')) return false;
-    // The new build counts media its own way (2 photos and 6 GIFs picked together left 4, no word why; read live
-    // 2026-12-19), so park's batches can't be trusted there yet: X decides, until a real post has shown the way.
-    // It sends a post the same way (read 2026-12-20, blocked before it left: fetch to api.x.com/graphql/…/CreateTweet,
-    // variables.media.media_entities of { media_id }), so hookPosting would carry parked ids once that's known.
-    if (isNew(root)) return false;
+    // Both builds take it. The new box sends a post the same way (fetch to api.x.com/graphql/…/CreateTweet,
+    // variables.media.media_entities of { media_id }, no tagged_users): six GIFs parked three and three posted
+    // all six from it, live, 2026-12-20. Its count for a mixed pick of photos and GIFs is still its own
+    // (2 photos and 6 GIFs picked together left 4, read 2026-12-19); GIFs and videos alone are what park counts.
     const att = attIn(root);
     const items = att ? readAttachments(att) : [];
     if (items === WAIT) return false; // still loading: X decides, as usual
@@ -1267,7 +1267,7 @@
     (e) => {
       const dt = e.dataTransfer;
       if (selfAdd || !dt || !dt.files || !dt.files.length || !(e.target instanceof Element)) return;
-      const root = postBoxOf(e.target);
+      const root = boxOf(e.target);
       const files = [...dt.files]; // now: the list empties once this returns
       if (!takesMany(root, files)) return;
       e.stopImmediatePropagation();
@@ -1477,11 +1477,12 @@
         const idOf = (e) => String(asIds ? e : e && e.media_id);
         if (!holder[key].some((e) => ours.has(idOf(e)))) continue; // some other list: not this post's
         const byId = new Map(holder[key].map((e) => [idOf(e), e]));
+        const sample = asIds ? null : holder[key][0];
         const out = [];
         for (const c of cards) {
           const id = idOfCard(c);
           if (!id) continue;
-          out.push(byId.has(id) ? byId.get(id) : asIds ? id : { media_id: id, tagged_users: [] });
+          out.push(byId.has(id) ? byId.get(id) : asIds ? id : sample && 'tagged_users' in sample ? { media_id: id, tagged_users: [] } : { media_id: id });
           byId.delete(id);
         }
         for (const e of byId.values()) out.push(e); // anything X sends that the row doesn't know about still goes

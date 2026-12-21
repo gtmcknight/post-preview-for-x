@@ -9,7 +9,7 @@
 - Fit: a photo 𝕏 would crop says how much gets cut off, and Fit shows all of it on 𝕏's widest card, padded in its own edge colour. Fit all does every one.
 - Split: a panorama becomes big pieces that line up as you swipe, the gap between cards skipped so the horizon runs straight.
 - More than 4 GIFs or videos: 𝕏's website stops at 4. This posts up to 20, in your order.
-  - Off on 𝕏's new post box (rolling out December 2026) until its media count rule is read: it sends a post the same way, but a pick of photos and GIFs together stops at 4. There, drag to reorder goes through 𝕏's own reorder: nothing is re-uploaded.
+  - Works in 𝕏's new post box too (rolling out December 2026; six GIFs posted from it 2026-12-20). There, drag to reorder goes through 𝕏's own reorder: nothing is re-uploaded.
 - Undo steps back through every move, fit and split. Descriptions stay with their photos throughout.
 - Edit and remove on each photo, the same ones 𝕏 gives you. Follows 𝕏's light, dim and dark themes.
 

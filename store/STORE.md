@@ -34,7 +34,7 @@ No permissions, no account, nothing collected. It runs only on x.com, and change
 Not affiliated with X Corp. X is a trademark of X Corp., which doesn't make or endorse this extension.
 ```
 
-**What changed in 1.2.0** (zipped 2026-12-20, not yet submitted): works in 𝕏's new post box (`data-composer`, no data-testids, `li[data-media-tile]` tiles), which 1.1.0 drew nothing in; there a plain reorder goes through 𝕏's own keyboard reorder (no re-upload), and more than 4 GIFs or videos is off there: the new box sends a post the same way (media_entities, read 2026-12-20 with the request blocked), but how it counts a mixed pick of photos and GIFs is unread. The old post box is unchanged, except that the row now stays while a post sends. The listing text still says "post more than 4 GIFs": true on the old box only.
+**What changed in 1.2.0** (zipped 2026-12-20, not yet submitted): works in 𝕏's new post box (`data-composer`, no data-testids, `li[data-media-tile]` tiles), which 1.1.0 drew nothing in; there a plain reorder goes through 𝕏's own keyboard reorder (no re-upload), and more than 4 GIFs or videos works there too (six GIFs posted from the new box 2026-12-20, then deleted). The old post box is unchanged, except that the row now stays while a post sends. The listing text "post more than 4 GIFs" holds on both boxes.
 
 **What changed in 1.1.0:** more than 4 GIFs or videos can be dragged in from the desktop as well as picked; while they go up, a card per file shows its upload progress and a count ("9 of 15 uploaded"); no wait before the first upload on an empty post box. Listing: "𝕏 (Twitter)" in the summary and first line.
 
